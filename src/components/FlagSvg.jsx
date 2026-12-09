@@ -35,7 +35,7 @@ export const CountrySilhouette = memo(function CountrySilhouette({ path, name, c
         d={path}
         fill="currentColor"
         stroke="currentColor"
-        strokeWidth="1.5"
+        strokeWidth="0.9"
         strokeLinejoin="round"
         className="text-indigo-500 dark:text-cyan-400 drop-shadow-[0_6px_14px_rgba(99,102,241,0.28)]"
       />

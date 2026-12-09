@@ -323,10 +323,10 @@ export function QuizFlagsShapes({
             <FlagSvg
               svg={current.country.flagSvg}
               name="Mystery country"
-              className="w-full max-w-[292px] aspect-[4/3] rounded-2xl shadow-md border border-black/10 dark:border-white/10"
+              className="w-full max-w-[308px] aspect-[4/3] rounded-2xl shadow-md border border-black/10 dark:border-white/10"
             />
           ) : (
-            <div className="w-full max-w-[252px] aspect-square rounded-2xl bg-slate-50 dark:bg-[#0E1424] border border-slate-200/80 dark:border-white/[0.06] p-2.5 flex items-center justify-center">
+            <div className="w-full max-w-[276px] aspect-square rounded-2xl bg-slate-50 dark:bg-[#0E1424] border border-slate-200/80 dark:border-white/[0.06] p-2 flex items-center justify-center">
               <CountrySilhouette
                 path={current.country.silhouettePath}
                 name="Mystery country"
@@ -334,12 +334,6 @@ export function QuizFlagsShapes({
               />
             </div>
           )}
-
-          <p className="mt-3 text-xs font-medium text-slate-500 dark:text-slate-400">
-            {current.kind === 'flags'
-              ? 'Identify this sovereign flag'
-              : 'Identify this country silhouette'}
-          </p>
         </div>
       </section>
 

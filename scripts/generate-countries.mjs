@@ -1,6 +1,7 @@
 /**
  * Generates src/data/countries.json with real official SVG flags (from flag-icons)
- * and real projected simplified silhouettes (from Natural Earth 110m via world-atlas + d3-geo).
+ * and high-detail projected country silhouettes (Natural Earth 50m, plus 10m for smaller nations,
+ * simplified cleanly in 200x200 screen space with Douglas-Peucker).
  * Also generates PNG PWA icons (public/icon-192.png & public/icon-512.png) without native deps.
  */
 import fs from 'node:fs';
@@ -239,18 +240,120 @@ function getMainGeometry(feature, iso2) {
   };
 }
 
+// 2D Douglas-Peucker simplification in projected 200x200 pixel space
+function sqSegDist(p, a, b) {
+  let x = a[0];
+  let y = a[1];
+  let dx = b[0] - x;
+  let dy = b[1] - y;
+  if (dx !== 0 || dy !== 0) {
+    const t = ((p[0] - x) * dx + (p[1] - y) * dy) / (dx * dx + dy * dy);
+    if (t > 1) {
+      x = b[0];
+      y = b[1];
+    } else if (t > 0) {
+      x += dx * t;
+      y += dy * t;
+    }
+  }
+  dx = p[0] - x;
+  dy = p[1] - y;
+  return dx * dx + dy * dy;
+}
+
+function simplifyDP(points, sqTol) {
+  if (points.length <= 3) return points;
+  const keep = new Uint8Array(points.length);
+  keep[0] = 1;
+  keep[points.length - 1] = 1;
+
+  const stack = [[0, points.length - 1]];
+  while (stack.length > 0) {
+    const [first, last] = stack.pop();
+    let maxSq = 0;
+    let index = -1;
+    for (let i = first + 1; i < last; i++) {
+      const sq = sqSegDist(points[i], points[first], points[last]);
+      if (sq > maxSq) {
+        index = i;
+        maxSq = sq;
+      }
+    }
+    if (maxSq > sqTol && index !== -1) {
+      keep[index] = 1;
+      stack.push([first, index], [index, last]);
+    }
+  }
+
+  const out = [];
+  for (let i = 0; i < points.length; i++) {
+    if (keep[i]) out.push(points[i]);
+  }
+  return out;
+}
+
+function ringPixelArea(pts) {
+  let area = 0;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    area += (pts[j][0] + pts[i][0]) * (pts[j][1] - pts[i][1]);
+  }
+  return Math.abs(area) * 0.5;
+}
+
+function simplifySvgPath(rawPath, tolerancePx = 0.45) {
+  const sqTol = tolerancePx * tolerancePx;
+  const subpaths = rawPath.split('M').filter(Boolean);
+  const parsed = [];
+
+  for (const sub of subpaths) {
+    const closed = sub.endsWith('Z') || sub.endsWith('z');
+    const body = closed ? sub.slice(0, -1) : sub;
+    const parts = body.split('L');
+    const pts = [];
+    for (const part of parts) {
+      const [xs, ys] = part.split(',');
+      const x = Number(xs);
+      const y = Number(ys);
+      if (Number.isFinite(x) && Number.isFinite(y)) {
+        pts.push([x, y]);
+      }
+    }
+    if (pts.length >= 3) {
+      parsed.push({ pts, area: ringPixelArea(pts), closed });
+    }
+  }
+
+  if (parsed.length === 0) return rawPath.replace(/(-?\d+\.\d)\d+/g, '$1');
+
+  parsed.sort((a, b) => b.area - a.area);
+  const maxArea = parsed[0].area;
+  // Drop microscopic sub-pixel specks while keeping all recognizable islands & lakes
+  const minArea = Math.min(1.4, maxArea * 0.002);
+
+  const kept = parsed.filter((r, i) => i === 0 || r.area >= minArea);
+
+  return kept
+    .map((r) => {
+      const simp = simplifyDP(r.pts, sqTol);
+      if (simp.length < 3) return '';
+      const coords = simp.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`);
+      return `M${coords.join('L')}${r.closed ? 'Z' : ''}`;
+    })
+    .filter(Boolean)
+    .join('');
+}
+
 function buildSilhouettePath(feature, iso2) {
   const cleanFeature = getMainGeometry(feature, iso2);
   const [lon, lat] = geoCentroid(cleanFeature);
   const projection = geoAzimuthalEqualArea()
     .rotate([-lon, -lat])
-    .fitExtent([[14, 14], [186, 186]], cleanFeature);
+    .fitExtent([[12, 12], [188, 188]], cleanFeature);
 
   const pathGen = geoPath(projection);
   const raw = pathGen(cleanFeature);
   if (!raw) return '';
-  // Compact coordinates to 1 decimal place for crisp rendering & small bundle
-  return raw.replace(/(-?\d+\.\d)\d+/g, '$1');
+  return simplifySvgPath(raw, 0.45);
 }
 
 function cleanFlagSvg(rawSvg, iso2) {
@@ -396,23 +499,36 @@ function createPngIcon(size) {
 }
 
 function main() {
-  const atlasPath = path.join(ROOT, 'node_modules', 'world-atlas', 'countries-110m.json');
+  const atlas50Path = path.join(ROOT, 'node_modules', 'world-atlas', 'countries-50m.json');
+  const atlas10Path = path.join(ROOT, 'node_modules', 'world-atlas', 'countries-10m.json');
   const flagsDir = path.join(ROOT, 'node_modules', 'flag-icons', 'flags', '4x3');
 
-  const world = JSON.parse(fs.readFileSync(atlasPath, 'utf8'));
-  const geo = topojson.feature(world, world.objects.countries);
+  const world50 = JSON.parse(fs.readFileSync(atlas50Path, 'utf8'));
+  const geo50 = topojson.feature(world50, world50.objects.countries);
 
-  const featureById = new Map();
-  for (const f of geo.features) {
-    const padded = String(f.id).padStart(3, '0');
-    featureById.set(padded, f);
+  const world10 = JSON.parse(fs.readFileSync(atlas10Path, 'utf8'));
+  const geo10 = topojson.feature(world10, world10.objects.countries);
+
+  const feature50ById = new Map();
+  for (const f of geo50.features) {
+    feature50ById.set(String(f.id).padStart(3, '0'), f);
+  }
+
+  const feature10ById = new Map();
+  for (const f of geo10.features) {
+    feature10ById.set(String(f.id).padStart(3, '0'), f);
   }
 
   const countries = [];
   const skipped = [];
 
   for (const [id, iso2, name, capital, continent, population, area_km2] of RAW_COUNTRIES) {
-    const feature = featureById.get(id);
+    // Use 10m Natural Earth detail for smaller countries (< 80,000 km²) and 50m for larger nations
+    const prefer10m = area_km2 < 80000;
+    const feature =
+      (prefer10m ? feature10ById.get(id) : feature50ById.get(id)) ||
+      feature50ById.get(id) ||
+      feature10ById.get(id);
     const flagPath = path.join(flagsDir, `${iso2.toLowerCase()}.svg`);
 
     if (!feature) {
