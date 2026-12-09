@@ -147,9 +147,10 @@ export function recordRoundResult(
   const newRecords = {
     highScore: score > 0 && score > prev.highScore,
     bestStreak: bestStreak > 0 && bestStreak > prev.bestStreak,
-    // Best Time requires at least 50% accuracy so frantic random tapping never sets a bogus speed record
+    // For Hardcore modes, only a flawless full-region clear sets a Best Time record;
+    // for Standard modes, require >= 50% accuracy so random tapping never sets a bogus speed record.
     bestTime:
-      accuracy >= 50 &&
+      (mode.endsWith('_hardcore') ? correctCount === totalCount && totalCount > 0 : accuracy >= 50) &&
       timeMs > 0 &&
       (prev.bestTimeMs === null || timeMs < prev.bestTimeMs),
     bestAccuracy: accuracy > 0 && accuracy > prev.bestAccuracy,

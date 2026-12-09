@@ -25,7 +25,6 @@ function buildComparisonPairs(countries, continent, metricMode) {
     let left = null;
     let right = null;
 
-    // Pick two distinct countries with non-identical values
     for (let attempt = 0; attempt < 30; attempt++) {
       const picks = shuffle(pool);
       const a = picks[0];
@@ -51,7 +50,7 @@ function buildComparisonPairs(countries, continent, metricMode) {
 }
 
 export function QuizHigherLower({ countries, continent, onExit, onComplete }) {
-  const [metricMode, setMetricMode] = useState('mix'); // 'mix' | 'population' | 'area_km2'
+  const [metricMode, setMetricMode] = useState('mix');
   const pairs = useMemo(
     () => buildComparisonPairs(countries, continent, metricMode),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -59,7 +58,7 @@ export function QuizHigherLower({ countries, continent, onExit, onComplete }) {
   );
 
   const [qIndex, setQIndex] = useState(0);
-  const [pickedSide, setPickedSide] = useState(null); // 'top' | 'bottom'
+  const [pickedSide, setPickedSide] = useState(null);
   const [streak, setStreak] = useState(0);
   const [bestStreak, setBestStreak] = useState(0);
   const [score, setScore] = useState(0);
@@ -163,7 +162,7 @@ export function QuizHigherLower({ countries, continent, onExit, onComplete }) {
     const barPct = Math.max(12, Math.round((val / maxVal) * 100));
 
     let style =
-      'bg-white border-slate-200/90 shadow-sm dark:bg-[#141B2D] dark:border-white/[0.08] dark:shadow-none';
+      'bg-white border-slate-200/90 shadow-sm dark:bg-[#141B2D] dark:border-white/[0.1] dark:shadow-none';
     let anim = '';
 
     if (revealed) {
@@ -185,69 +184,57 @@ export function QuizHigherLower({ countries, continent, onExit, onComplete }) {
         type="button"
         disabled={revealed}
         onClick={() => handlePick(side)}
-        className={`bento-btn ${anim} w-full flex-1 rounded-3xl border p-4 text-left flex flex-col justify-between min-h-[168px] ${style}`}
+        className={`bento-btn ${anim} relative w-full flex-1 rounded-3xl border px-4 py-4 flex flex-col items-center justify-center text-center gap-2.5 min-h-[180px] ${style}`}
       >
-        <div className="flex items-start justify-between gap-3">
-          <FlagSvg
-            svg={country.flagSvg}
-            name={country.name}
-            className="w-20 h-[60px] rounded-xl border border-black/10 dark:border-white/10 shadow-sm shrink-0"
-          />
+        {/* Top-Right Result Pill Overlay */}
+        {revealed && isWinner && (
+          <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-emerald-500 text-white text-[11px] font-bold flex items-center gap-1 shadow-xs">
+            <Check className="w-3 h-3" strokeWidth={3} />
+            <span>Higher</span>
+          </span>
+        )}
+        {revealed && isPicked && !isWinner && (
+          <span className="absolute top-3 right-3 w-6 h-6 rounded-full bg-rose-500 text-white flex items-center justify-center">
+            <X className="w-3.5 h-3.5" strokeWidth={3} />
+          </span>
+        )}
 
-          <div className="flex-1 min-w-0">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              {country.continent}
+        {/* Prominent Centered Flag + Country Identity */}
+        <FlagSvg
+          svg={country.flagSvg}
+          name={country.name}
+          className="w-[128px] aspect-[4/3] rounded-xl border border-black/10 dark:border-white/10 shadow-md shrink-0"
+        />
+
+        <div className="max-w-full px-1">
+          <div className="text-xl font-extrabold text-slate-900 dark:text-white leading-tight">
+            {country.name}
+          </div>
+          <div className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5">
+            {country.continent} · {country.capital}
+          </div>
+        </div>
+
+        {/* Bottom Value Bar (Compact & Centered) */}
+        {revealed ? (
+          <div className="w-full max-w-[280px] space-y-1.5 pt-0.5 animate-fade-up">
+            <div className="text-xl font-black text-slate-900 dark:text-white tabular-nums leading-none">
+              {formatVal(val)}
             </div>
-            <div className="text-lg font-bold text-slate-900 dark:text-white leading-tight mt-0.5">
-              {country.name}
+            <div className="h-2.5 w-full rounded-full bg-slate-200/80 dark:bg-white/10 overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all duration-500 ${
+                  isWinner ? 'bg-emerald-500' : 'bg-slate-400 dark:bg-slate-500'
+                }`}
+                style={{ width: `${barPct}%` }}
+              />
             </div>
           </div>
-
-          {revealed && isWinner && (
-            <span className="px-2 py-1 rounded-full bg-emerald-500 text-white text-[11px] font-bold flex items-center gap-1 shrink-0">
-              <Check className="w-3 h-3" strokeWidth={3} />
-              <span>Higher</span>
-            </span>
-          )}
-          {revealed && isPicked && !isWinner && (
-            <span className="w-6 h-6 rounded-full bg-rose-500 text-white flex items-center justify-center shrink-0">
-              <X className="w-3.5 h-3.5" strokeWidth={3} />
-            </span>
-          )}
-        </div>
-
-        {/* Bottom Metric Reveal Area */}
-        <div className="pt-3">
-          {revealed ? (
-            <div className="space-y-1.5 animate-fade-up">
-              <div className="flex items-baseline justify-between">
-                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                  {isPop ? 'Population' : 'Land Area'}
-                </span>
-                <span className="text-lg font-extrabold text-slate-900 dark:text-white tabular-nums">
-                  {formatVal(val)}
-                </span>
-              </div>
-              <div className="h-2 w-full rounded-full bg-slate-200/80 dark:bg-white/10 overflow-hidden">
-                <div
-                  className={`h-full rounded-full transition-all duration-500 ${
-                    isWinner
-                      ? 'bg-emerald-500'
-                      : 'bg-slate-400 dark:bg-slate-500'
-                  }`}
-                  style={{ width: `${barPct}%` }}
-                />
-              </div>
-            </div>
-          ) : (
-            <div className="flex items-center justify-between text-xs font-semibold text-indigo-600 dark:text-indigo-300">
-              <span>Tap if larger</span>
-              <span className="px-2.5 py-1 rounded-full bg-indigo-500/10 dark:bg-indigo-400/15">
-                {isPop ? 'More people' : 'More km²'}
-              </span>
-            </div>
-          )}
-        </div>
+        ) : (
+          <span className="px-3 py-1 rounded-full bg-indigo-500/10 dark:bg-indigo-400/15 text-xs font-bold text-indigo-600 dark:text-indigo-300">
+            {isPop ? 'Tap for larger population' : 'Tap for larger land area'}
+          </span>
+        )}
       </button>
     );
   };
@@ -255,7 +242,7 @@ export function QuizHigherLower({ countries, continent, onExit, onComplete }) {
   return (
     <div className="h-full flex flex-col px-4 safe-top safe-bottom">
       {/* Header */}
-      <header className="pt-1 pb-2 space-y-2.5 shrink-0">
+      <header className="pt-1 pb-2 space-y-2 shrink-0">
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"
@@ -325,7 +312,7 @@ export function QuizHigherLower({ countries, continent, onExit, onComplete }) {
       </header>
 
       {/* Active Comparison Question Banner */}
-      <div className="py-2 flex items-center justify-between shrink-0">
+      <div className="py-1.5 flex items-center justify-between shrink-0">
         <div
           className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold border ${
             isPop
@@ -342,16 +329,15 @@ export function QuizHigherLower({ countries, continent, onExit, onComplete }) {
         </span>
       </div>
 
-      {/* Two Large Vertical Comparison Bento Cards */}
+      {/* Two Full Centered Bento Comparison Cards */}
       <main
         key={`pair-${qIndex}-${current.top.iso2}-${current.bottom.iso2}`}
-        className="flex-1 flex flex-col justify-center gap-3 pb-1 min-h-0 relative animate-fade-up"
+        className="flex-1 flex flex-col justify-center gap-2.5 pb-1 min-h-0 relative animate-fade-up"
       >
         {renderCard(current.top, 'top')}
 
-        {/* Floating VS Divider */}
-        <div className="flex items-center justify-center -my-1.5 z-10 pointer-events-none">
-          <span className="px-3 py-1 rounded-full bg-slate-900 text-white dark:bg-slate-800 dark:text-slate-200 border border-white/15 text-[11px] font-extrabold tracking-widest shadow-md">
+        <div className="flex items-center justify-center -my-2 z-10 pointer-events-none">
+          <span className="px-3 py-0.5 rounded-full bg-slate-900 text-white dark:bg-slate-800 dark:text-slate-200 border border-white/15 text-[11px] font-extrabold tracking-widest shadow-md">
             VS
           </span>
         </div>

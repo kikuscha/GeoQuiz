@@ -17,11 +17,18 @@ export function getFlagsRecordKey(flagsLength) {
 }
 
 export function getModeRoundLabel(modeKey) {
+  if (modeKey === 'flags_hardcore') return 'Flags · Hardcore';
+  if (modeKey === 'shapes_hardcore') return 'Shapes · Hardcore';
+  if (modeKey === 'capitals_hardcore') return 'Capitals · Hardcore';
   if (modeKey === 'flags_30') return 'Flags Quiz (30)';
   if (modeKey === 'flags_50') return 'Flags Quiz (50)';
   if (modeKey === 'flags_all') return 'Flags Quiz (All)';
   if (modeKey === 'flags') return 'Flags Quiz (10)';
   return MODE_META[modeKey]?.roundLabel || 'Quiz Round';
+}
+
+export function isHardcoreModeKey(modeKey) {
+  return typeof modeKey === 'string' && modeKey.endsWith('_hardcore');
 }
 
 export const MODE_META = {

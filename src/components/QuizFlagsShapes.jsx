@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Clock, Flame, X } from 'lucide-react';
+import { Check, Clock, Flame, Skull, X } from 'lucide-react';
 import {
   FLAG_ROUND_OPTIONS,
   filterByContinent,
@@ -15,15 +15,16 @@ import { haptics } from '../utils/haptics.js';
 
 const DEFAULT_ROUND_LENGTH = 10;
 
-function resolveTargetCount(mode, flagsLength, poolSize) {
+function resolveTargetCount(mode, flagsLength, poolSize, hardcore) {
+  if (hardcore && (mode === 'flags' || mode === 'shapes')) return poolSize;
   if (mode !== 'flags') return Math.min(DEFAULT_ROUND_LENGTH, poolSize);
   if (flagsLength === 'all') return poolSize;
   return Math.min(Number(flagsLength) || DEFAULT_ROUND_LENGTH, poolSize);
 }
 
-function buildQuestions(mode, countries, continent, mastery, flagsLength) {
+function buildQuestions(mode, countries, continent, mastery, flagsLength, hardcore) {
   const pool = filterByContinent(countries, continent);
-  const count = resolveTargetCount(mode, flagsLength, pool.length);
+  const count = resolveTargetCount(mode, flagsLength, pool.length, hardcore);
 
   let targets = [];
 
@@ -36,7 +37,6 @@ function buildQuestions(mode, countries, continent, mastery, flagsLength) {
 
     if (targets.length < count) {
       const used = new Set(targets.map((t) => t.country.iso2));
-      // Shuffle first with unbiased Fisher-Yates so ties are truly randomized, then prefer least-seen
       const remaining = shuffle(pool.filter((c) => !used.has(c.iso2))).sort((a, b) => {
         const ma = mastery?.[a.iso2];
         const mb = mastery?.[b.iso2];
@@ -49,7 +49,6 @@ function buildQuestions(mode, countries, continent, mastery, flagsLength) {
         targets.push({ country: c, weakBadge: 'Practice drill' });
       }
     }
-    // Shuffle the order of weak-spot targets so drills don't follow a predictable sequence
     targets = shuffle(targets);
   } else {
     targets = shuffle(pool)
@@ -86,17 +85,18 @@ export function QuizFlagsShapes({
   countries,
   continent,
   mastery,
+  hardcore = false,
   flagsLength = 10,
   onChangeFlagsLength,
   onExit,
   onComplete,
 }) {
   const poolSize = filterByContinent(countries, continent).length;
+  const isHardcore = hardcore && (mode === 'flags' || mode === 'shapes');
   const effectiveFlagsLength = resolveEffectiveFlagsLength(flagsLength, poolSize);
 
-  // Generated fresh per mounted round with unbiased Fisher-Yates randomization
   const [questions] = useState(() =>
-    buildQuestions(mode, countries, continent, mastery, effectiveFlagsLength)
+    buildQuestions(mode, countries, continent, mastery, effectiveFlagsLength, isHardcore)
   );
 
   const [qIndex, setQIndex] = useState(0);
@@ -158,12 +158,20 @@ export function QuizFlagsShapes({
           : `Flag · Capital: ${current.country.capital}`,
     });
 
+    const isHardcoreFail = isHardcore && !isCorrect;
+    const isLastQuestion = qIndex + 1 >= questions.length;
+
     timeoutRef.current = setTimeout(() => {
       setPopStreak(false);
-      if (qIndex + 1 >= questions.length) {
+      if (isHardcoreFail || isLastQuestion) {
         const finalTime = Date.now() - startTimeRef.current;
         const correctCount = resultsRef.current.filter((r) => r.correct).length;
-        const recordModeKey = mode === 'flags' ? getFlagsRecordKey(effectiveFlagsLength) : mode;
+        const recordModeKey = isHardcore
+          ? `${mode}_hardcore`
+          : mode === 'flags'
+            ? getFlagsRecordKey(effectiveFlagsLength)
+            : mode;
+
         onComplete({
           mode: recordModeKey,
           continent,
@@ -172,25 +180,27 @@ export function QuizFlagsShapes({
           timeMs: finalTime,
           correctCount,
           totalCount: questions.length,
+          hardcore: isHardcore,
+          hardcoreCleared: isHardcore && !isHardcoreFail && correctCount === questions.length,
           itemResults: resultsRef.current,
         });
       } else {
         setSelectedIso(null);
         setQIndex((prev) => prev + 1);
       }
-    }, isCorrect ? 680 : 1050);
+    }, isCorrect ? 640 : 1050);
   };
 
   const getTileTextSize = (name) => {
-    if (name.length > 19) return 'text-xs leading-snug';
-    if (name.length > 13) return 'text-sm leading-snug';
-    return 'text-[15px] leading-snug';
+    if (name.length > 20) return 'text-sm leading-tight';
+    if (name.length > 13) return 'text-[16px] leading-tight';
+    return 'text-[18px] leading-tight';
   };
 
   return (
     <div className="h-full flex flex-col px-4 safe-top safe-bottom">
       {/* Top Quiz Header */}
-      <header className="pt-1 pb-2 space-y-2.5 shrink-0">
+      <header className="pt-1 pb-2 space-y-2 shrink-0">
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"
@@ -204,7 +214,14 @@ export function QuizFlagsShapes({
             <X className="w-5 h-5" />
           </button>
 
-          <div className="px-3 py-1.5 rounded-full border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#141B2D] text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-2 shadow-sm dark:shadow-none">
+          <div className="px-3 py-1.5 rounded-full border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#141B2D] text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1.5 shadow-sm dark:shadow-none">
+            {isHardcore && (
+              <span className="inline-flex items-center gap-1 text-rose-600 dark:text-rose-400 font-bold">
+                <Skull className="w-3.5 h-3.5" />
+                <span>HC</span>
+                <span className="text-slate-300 dark:text-slate-600">·</span>
+              </span>
+            )}
             <span>{continent}</span>
             <span className="text-slate-300 dark:text-slate-600">·</span>
             <span className="tabular-nums">
@@ -231,61 +248,73 @@ export function QuizFlagsShapes({
           </div>
         </div>
 
-        {/* Quick 10 / 30 / 50 / All Round Length Switcher inside Flags Quiz */}
-        {mode === 'flags' && onChangeFlagsLength && (
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-              Round Size
-            </span>
-            <div className="inline-flex rounded-full border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#141B2D] p-0.5 text-[11px] font-semibold">
-              {FLAG_ROUND_OPTIONS.map((opt) => {
-                const disabled = opt !== 'all' && opt >= poolSize;
-                const active = effectiveFlagsLength === opt;
-                const label = opt === 'all' ? `All (${poolSize})` : String(opt);
-                return (
-                  <button
-                    key={String(opt)}
-                    type="button"
-                    disabled={disabled}
-                    onClick={() => {
-                      if (!active && !disabled) {
-                        haptics.tap();
-                        onChangeFlagsLength(opt);
-                      }
-                    }}
-                    className={`px-2.5 py-1 rounded-full transition-colors ${
-                      active
-                        ? 'bg-slate-900 text-white dark:bg-indigo-500 dark:text-white'
-                        : disabled
-                          ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
-                          : 'text-slate-500 dark:text-slate-400'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
+        {/* Quick 10 / 30 / 50 / All Switcher in Standard Flags Mode (or Hardcore Sudden-Death Banner) */}
+        {isHardcore ? (
+          <div className="flex items-center justify-center gap-1.5 py-1 px-3 rounded-full bg-rose-500/10 border border-rose-500/25 text-[11px] font-bold text-rose-600 dark:text-rose-300">
+            <Skull className="w-3.5 h-3.5" />
+            <span>Hardcore · 1 mistake ends the run · Clear all {questions.length}</span>
           </div>
+        ) : (
+          mode === 'flags' &&
+          onChangeFlagsLength && (
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                Round Size
+              </span>
+              <div className="inline-flex rounded-full border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#141B2D] p-0.5 text-[11px] font-semibold">
+                {FLAG_ROUND_OPTIONS.map((opt) => {
+                  const disabled = opt !== 'all' && opt >= poolSize;
+                  const active = effectiveFlagsLength === opt;
+                  const label = opt === 'all' ? `All (${poolSize})` : String(opt);
+                  return (
+                    <button
+                      key={String(opt)}
+                      type="button"
+                      disabled={disabled}
+                      onClick={() => {
+                        if (!active && !disabled) {
+                          haptics.tap();
+                          onChangeFlagsLength(opt);
+                        }
+                      }}
+                      className={`px-2.5 py-1 rounded-full transition-colors ${
+                        active
+                          ? 'bg-slate-900 text-white dark:bg-indigo-500 dark:text-white'
+                          : disabled
+                            ? 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
+                            : 'text-slate-500 dark:text-slate-400'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )
         )}
 
         {/* Slim Glowing Progress Bar */}
         <div className="h-1.5 w-full rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-cyan-400 transition-all duration-300"
+            className={`h-full rounded-full transition-all duration-300 ${
+              isHardcore
+                ? 'bg-gradient-to-r from-rose-500 to-amber-400'
+                : 'bg-gradient-to-r from-indigo-500 to-cyan-400'
+            }`}
             style={{ width: `${progressPct}%` }}
           />
         </div>
       </header>
 
-      {/* Upper Visual Prompt Bento Stage */}
+      {/* Upper Visual Prompt Bento Stage (Full, Generous Showcase) */}
       <section className="flex-1 flex flex-col items-center justify-center py-2 min-h-0">
         <div
           key={`${current.country.iso2}-${qIndex}`}
-          className="w-full rounded-3xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#141B2D] p-5 shadow-sm dark:shadow-none flex flex-col items-center animate-fade-up"
+          className="w-full rounded-3xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#141B2D] px-4 py-4 shadow-sm dark:shadow-none flex flex-col items-center animate-fade-up"
         >
           {current.weakBadge && (
-            <span className="mb-3 px-2.5 py-0.5 rounded-full bg-rose-500/10 border border-rose-500/25 text-rose-600 dark:text-rose-300 text-[11px] font-semibold">
+            <span className="mb-2.5 px-2.5 py-0.5 rounded-full bg-rose-500/10 border border-rose-500/25 text-rose-600 dark:text-rose-300 text-[11px] font-semibold">
               {current.weakBadge}
             </span>
           )}
@@ -294,10 +323,10 @@ export function QuizFlagsShapes({
             <FlagSvg
               svg={current.country.flagSvg}
               name="Mystery country"
-              className="w-full max-w-[248px] aspect-[4/3] rounded-2xl shadow-md border border-black/10 dark:border-white/10"
+              className="w-full max-w-[292px] aspect-[4/3] rounded-2xl shadow-md border border-black/10 dark:border-white/10"
             />
           ) : (
-            <div className="w-full max-w-[224px] aspect-square rounded-2xl bg-slate-50 dark:bg-[#0E1424] border border-slate-200/80 dark:border-white/[0.06] p-3 flex items-center justify-center">
+            <div className="w-full max-w-[252px] aspect-square rounded-2xl bg-slate-50 dark:bg-[#0E1424] border border-slate-200/80 dark:border-white/[0.06] p-2.5 flex items-center justify-center">
               <CountrySilhouette
                 path={current.country.silhouettePath}
                 name="Mystery country"
@@ -306,7 +335,7 @@ export function QuizFlagsShapes({
             </div>
           )}
 
-          <p className="mt-3.5 text-xs font-medium text-slate-500 dark:text-slate-400">
+          <p className="mt-3 text-xs font-medium text-slate-500 dark:text-slate-400">
             {current.kind === 'flags'
               ? 'Identify this sovereign flag'
               : 'Identify this country silhouette'}
@@ -314,15 +343,15 @@ export function QuizFlagsShapes({
         </div>
       </section>
 
-      {/* Lower Thumb-Zone 2x2 Bento Touch Answer Grid */}
+      {/* Lower Thumb-Zone 2x2 Bento Touch Answer Grid (Centered Bold Labels, Zero Wasted White Space) */}
       <section className="pt-2 pb-1 shrink-0">
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-2.5">
           {current.choices.map((choice) => {
             const isTarget = choice.iso2 === current.country.iso2;
             const isPicked = selectedIso === choice.iso2;
 
             let tileStyle =
-              'bg-white border-slate-200 text-slate-900 shadow-sm dark:bg-[#141B2D] dark:border-white/[0.09] dark:text-slate-100 dark:shadow-none';
+              'bg-white border-slate-200 text-slate-900 shadow-sm dark:bg-[#141B2D] dark:border-white/[0.1] dark:text-slate-100 dark:shadow-none';
             let anim = '';
             let badge = null;
 
@@ -332,7 +361,7 @@ export function QuizFlagsShapes({
                   'bg-emerald-50 border-emerald-500 text-emerald-950 dark:bg-emerald-500/20 dark:border-emerald-400 dark:text-emerald-100';
                 anim = isPicked ? 'animate-pop' : '';
                 badge = (
-                  <span className="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center">
+                  <span className="absolute top-2 right-2 w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center">
                     <Check className="w-3.5 h-3.5" strokeWidth={3} />
                   </span>
                 );
@@ -341,7 +370,7 @@ export function QuizFlagsShapes({
                   'bg-rose-50 border-rose-500 text-rose-950 dark:bg-rose-500/20 dark:border-rose-400 dark:text-rose-100';
                 anim = 'animate-shake';
                 badge = (
-                  <span className="w-5 h-5 rounded-full bg-rose-500 text-white flex items-center justify-center">
+                  <span className="absolute top-2 right-2 w-5 h-5 rounded-full bg-rose-500 text-white flex items-center justify-center">
                     <X className="w-3.5 h-3.5" strokeWidth={3} />
                   </span>
                 );
@@ -357,12 +386,12 @@ export function QuizFlagsShapes({
                 type="button"
                 disabled={selectedIso !== null}
                 onClick={() => handleAnswer(choice)}
-                className={`bento-btn ${anim} min-h-[104px] p-4 rounded-2xl border text-left flex flex-col justify-between ${tileStyle}`}
+                className={`bento-btn ${anim} relative min-h-[84px] px-3 py-3 rounded-2xl border flex items-center justify-center text-center ${tileStyle}`}
               >
-                <div className="flex justify-end h-5">{badge}</div>
-                <div className={`font-bold ${getTileTextSize(choice.name)}`}>
+                {badge}
+                <span className={`font-bold break-words ${getTileTextSize(choice.name)}`}>
                   {choice.name}
-                </div>
+                </span>
               </button>
             );
           })}

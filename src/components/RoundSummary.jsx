@@ -5,12 +5,13 @@ import {
   Flame,
   Home,
   RotateCcw,
+  Skull,
   Sparkles,
   Target,
   Trophy,
   X,
 } from 'lucide-react';
-import { formatTimeMs, getModeRoundLabel } from '../data/countryMeta.js';
+import { formatTimeMs, getModeRoundLabel, isHardcoreModeKey } from '../data/countryMeta.js';
 import { FlagSvg } from './FlagSvg.jsx';
 import { haptics } from '../utils/haptics.js';
 
@@ -23,17 +24,23 @@ export function RoundSummary({ result, onPlayAgain, onGoHome }) {
     timeMs,
     correctCount,
     totalCount,
+    hardcore,
+    hardcoreCleared,
     itemResults,
     newRecords,
     updatedRecord,
   } = result;
 
+  const isHardcore = Boolean(hardcore || isHardcoreModeKey(mode));
   const accuracy = totalCount > 0 ? Math.round((correctCount / totalCount) * 100) : 0;
   const anyNewRecord =
     newRecords.highScore ||
     newRecords.bestStreak ||
     newRecords.bestTime ||
     newRecords.bestAccuracy;
+
+  // In Hardcore mode, show the newest items (including the fatal miss!) first so you see it immediately
+  const displayResults = isHardcore ? [...itemResults].reverse() : itemResults;
 
   useEffect(() => {
     if (anyNewRecord) {
@@ -60,17 +67,28 @@ export function RoundSummary({ result, onPlayAgain, onGoHome }) {
           </div>
         )}
 
-        <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-          {accuracy >= 90
-            ? 'Outstanding Run!'
-            : accuracy >= 70
-              ? 'Great Session!'
-              : accuracy >= 50
-                ? 'Solid Practice!'
-                : 'Keep Drilling!'}
+        <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center justify-center gap-2">
+          {isHardcore && !hardcoreCleared && (
+            <Skull className="w-6 h-6 text-rose-500 shrink-0" />
+          )}
+          <span>
+            {isHardcore
+              ? hardcoreCleared
+                ? 'Flawless Hardcore Clear!'
+                : 'Hardcore Run Ended'
+              : accuracy >= 90
+                ? 'Outstanding Run!'
+                : accuracy >= 70
+                  ? 'Great Session!'
+                  : accuracy >= 50
+                    ? 'Solid Practice!'
+                    : 'Keep Drilling!'}
+          </span>
         </h2>
         <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-          {modeLabel} · {continent} · {correctCount}/{totalCount} correct
+          {isHardcore
+            ? `${modeLabel} · ${continent} · Cleared ${correctCount}/${totalCount}`
+            : `${modeLabel} · ${continent} · ${correctCount}/${totalCount} correct`}
         </p>
       </div>
 
@@ -84,11 +102,11 @@ export function RoundSummary({ result, onPlayAgain, onGoHome }) {
           isNew={newRecords.highScore}
         />
         <MetricTile
-          label="Accuracy"
-          value={`${accuracy}%`}
-          sub={`Best: ${updatedRecord.bestAccuracy}%`}
+          label={isHardcore ? 'Cleared' : 'Accuracy'}
+          value={isHardcore ? `${correctCount}/${totalCount}` : `${accuracy}%`}
+          sub={isHardcore ? `Best: ${updatedRecord.bestStreak}/${totalCount}` : `Best: ${updatedRecord.bestAccuracy}%`}
           icon={<Target className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />}
-          isNew={newRecords.bestAccuracy}
+          isNew={isHardcore ? newRecords.bestStreak : newRecords.bestAccuracy}
         />
         <MetricTile
           label="Best Streak"
@@ -118,7 +136,7 @@ export function RoundSummary({ result, onPlayAgain, onGoHome }) {
         </div>
 
         <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-white/[0.05]">
-          {itemResults.map((item, idx) => (
+          {displayResults.map((item, idx) => (
             <div key={`${item.iso2}-${idx}`} className="px-3.5 py-2.5 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
                 <FlagSvg

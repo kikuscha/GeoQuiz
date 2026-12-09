@@ -17,6 +17,7 @@ import { SettingsModal } from './components/SettingsModal.jsx';
 export default function App() {
   const [save, setSave] = useState(() => loadSave());
   const [continent, setContinent] = useState('All');
+  const [hardcore, setHardcore] = useState(false);
   const [screen, setScreen] = useState('home'); // 'home' | 'quiz' | 'summary'
   const [activeMode, setActiveMode] = useState(null);
   const [roundNonce, setRoundNonce] = useState(0);
@@ -119,8 +120,10 @@ export default function App() {
             save={save}
             continent={continent}
             flagsLength={flagsLength}
+            hardcore={hardcore}
             onSelectContinent={setContinent}
             onSelectFlagsLength={handleSelectFlagsLength}
+            onToggleHardcore={setHardcore}
             onStartMode={handleStartMode}
             onToggleTheme={handleToggleTheme}
             onOpenSettings={() => setSettingsOpen(true)}
@@ -130,11 +133,12 @@ export default function App() {
         {screen === 'quiz' &&
           (activeMode === 'flags' || activeMode === 'shapes' || activeMode === 'weakSpots') && (
             <QuizFlagsShapes
-              key={`${activeMode}-${continent}-${activeMode === 'flags' ? flagsLength : '10'}-${roundNonce}`}
+              key={`${activeMode}-${continent}-${hardcore ? 'hc' : 'std'}-${activeMode === 'flags' ? flagsLength : '10'}-${roundNonce}`}
               mode={activeMode}
               countries={countriesData}
               continent={continent}
               mastery={save.mastery}
+              hardcore={hardcore}
               flagsLength={flagsLength}
               onChangeFlagsLength={handleSelectFlagsLength}
               onExit={handleGoHome}
@@ -144,9 +148,10 @@ export default function App() {
 
         {screen === 'quiz' && activeMode === 'capitals' && (
           <QuizCapitalsMatch
-            key={`capitals-${continent}-${roundNonce}`}
+            key={`capitals-${continent}-${hardcore ? 'hc' : 'std'}-${roundNonce}`}
             countries={countriesData}
             continent={continent}
+            hardcore={hardcore}
             onExit={handleGoHome}
             onComplete={handleRoundComplete}
           />
