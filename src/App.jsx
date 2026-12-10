@@ -11,6 +11,7 @@ import { HomeScreen } from './components/HomeScreen.jsx';
 import { QuizFlagsShapes } from './components/QuizFlagsShapes.jsx';
 import { QuizCapitalsMatch } from './components/QuizCapitalsMatch.jsx';
 import { QuizHigherLower } from './components/QuizHigherLower.jsx';
+import { QuizBorderHop } from './components/QuizBorderHop.jsx';
 import { RoundSummary } from './components/RoundSummary.jsx';
 import { SettingsModal } from './components/SettingsModal.jsx';
 
@@ -162,6 +163,17 @@ export default function App() {
             key={`higher-${continent}-${roundNonce}`}
             countries={countriesData}
             continent={continent}
+            onExit={handleGoHome}
+            onComplete={handleRoundComplete}
+          />
+        )}
+
+        {screen === 'quiz' && activeMode === 'borderHop' && (
+          <QuizBorderHop
+            key={`borderHop-${continent}-${hardcore ? 'hc' : 'std'}-${roundNonce}`}
+            countries={countriesData}
+            continent={continent}
+            hardcore={hardcore}
             onExit={handleGoHome}
             onComplete={handleRoundComplete}
           />

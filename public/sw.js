@@ -1,4 +1,4 @@
-const CACHE_NAME = 'geoquiz-offline-v4';
+const CACHE_NAME = 'geoquiz-offline-v6';
 const CORE_ASSETS = [
   './',
   './index.html',

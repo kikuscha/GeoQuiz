@@ -24,6 +24,7 @@ export function RoundSummary({ result, onPlayAgain, onGoHome }) {
     timeMs,
     correctCount,
     totalCount,
+    routesCleared,
     hardcore,
     hardcoreCleared,
     itemResults,
@@ -32,6 +33,7 @@ export function RoundSummary({ result, onPlayAgain, onGoHome }) {
   } = result;
 
   const isHardcore = Boolean(hardcore || isHardcoreModeKey(mode));
+  const isEndlessHardcore = mode === 'borderHop_hardcore';
   const accuracy = totalCount > 0 ? Math.round((correctCount / totalCount) * 100) : 0;
   const anyNewRecord =
     newRecords.highScore ||
@@ -86,9 +88,11 @@ export function RoundSummary({ result, onPlayAgain, onGoHome }) {
           </span>
         </h2>
         <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-          {isHardcore
-            ? `${modeLabel} · ${continent} · Cleared ${correctCount}/${totalCount}`
-            : `${modeLabel} · ${continent} · ${correctCount}/${totalCount} correct`}
+          {isEndlessHardcore
+            ? `${modeLabel} · ${continent} · ${routesCleared ?? 0} routes · ${correctCount} hops`
+            : isHardcore
+              ? `${modeLabel} · ${continent} · Cleared ${correctCount}/${totalCount}`
+              : `${modeLabel} · ${continent} · ${correctCount}/${totalCount} correct`}
         </p>
       </div>
 
@@ -102,9 +106,21 @@ export function RoundSummary({ result, onPlayAgain, onGoHome }) {
           isNew={newRecords.highScore}
         />
         <MetricTile
-          label={isHardcore ? 'Cleared' : 'Accuracy'}
-          value={isHardcore ? `${correctCount}/${totalCount}` : `${accuracy}%`}
-          sub={isHardcore ? `Best: ${updatedRecord.bestStreak}/${totalCount}` : `Best: ${updatedRecord.bestAccuracy}%`}
+          label={isEndlessHardcore ? 'Routes' : isHardcore ? 'Cleared' : 'Accuracy'}
+          value={
+            isEndlessHardcore
+              ? String(routesCleared ?? 0)
+              : isHardcore
+                ? `${correctCount}/${totalCount}`
+                : `${accuracy}%`
+          }
+          sub={
+            isEndlessHardcore
+              ? `${correctCount} border hops`
+              : isHardcore
+                ? `Best: ${updatedRecord.bestStreak}/${totalCount}`
+                : `Best: ${updatedRecord.bestAccuracy}%`
+          }
           icon={<Target className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />}
           isNew={isHardcore ? newRecords.bestStreak : newRecords.bestAccuracy}
         />

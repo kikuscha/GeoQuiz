@@ -576,6 +576,139 @@ function main() {
   const outFile = path.join(outDir, 'countries.json');
   fs.writeFileSync(outFile, JSON.stringify(countries), 'utf8');
 
+  // --- Generate Border Hop offline dataset (src/data/borderData.json) ---
+  // Computes exact homeland land-border adjacency & compact [lon, lat] polygons from Natural Earth 50m.
+  const idToIso = new Map();
+  const isoToContinent = new Map();
+  for (const [id, iso2, , , continent] of RAW_COUNTRIES) {
+    idToIso.set(id, iso2);
+    isoToContinent.set(iso2, continent);
+  }
+
+  // Filter geometries to largest feature per numeric ID (matching indexByLargestArea)
+  const rawGeoms50 = world50.objects.countries.geometries;
+  const bestGeomIdxById = new Map();
+  for (let i = 0; i < rawGeoms50.length; i++) {
+    const geom = rawGeoms50[i];
+    if (geom.id == null) continue;
+    const id = String(geom.id).padStart(3, '0');
+    if (!idToIso.has(id)) continue;
+    const feat = geo50.features[i];
+    const area = geoArea(feat);
+    const prev = bestGeomIdxById.get(id);
+    if (!prev || area > prev.area) {
+      bestGeomIdxById.set(id, { idx: i, area });
+    }
+  }
+
+  const idxToIso = new Map();
+  for (const [id, info] of bestGeomIdxById) {
+    idxToIso.set(info.idx, idToIso.get(id));
+  }
+
+  const rawNeighbors = topojson.neighbors(rawGeoms50);
+
+  // Extract main homeland lon/lat polygons + centroids for distance sanity check
+  // (removes overseas-territory phantom borders like France <-> Brazil/Suriname)
+  const borderCountries = {};
+  const homelandCentroids = new Map();
+
+  const simplifyLonLatRing = (ring, tolDeg = 0.14) => {
+    const sqTol = tolDeg * tolDeg;
+    const kept = [ring[0]];
+    for (let i = 1; i < ring.length - 1; i++) {
+      const prev = kept[kept.length - 1];
+      const dx = ring[i][0] - prev[0];
+      const dy = ring[i][1] - prev[1];
+      if (dx * dx + dy * dy >= sqTol) {
+        kept.push(ring[i]);
+      }
+    }
+    kept.push(ring[ring.length - 1]);
+    return kept.map(([lon, lat]) => [
+      Math.round(lon * 20) / 20,
+      Math.round(lat * 20) / 20,
+    ]);
+  };
+
+  for (const [id, info] of bestGeomIdxById) {
+    const iso2 = idToIso.get(id);
+    const feat = geo50.features[info.idx];
+    const clean = getMainGeometry(feat, iso2);
+    const centroid = geoCentroid(clean);
+    homelandCentroids.set(iso2, centroid);
+
+    const polys =
+      clean.geometry.type === 'Polygon'
+        ? [clean.geometry.coordinates]
+        : clean.geometry.coordinates;
+
+    // Keep largest rings (outer rings only) so regional maps stay ultra-crisp & tiny
+    const polyAreas = polys
+      .map((rings) => ({
+        outer: rings[0],
+        area: geoArea({ type: 'Polygon', coordinates: [rings[0]] }),
+      }))
+      .sort((a, b) => b.area - a.area);
+
+    const maxA = polyAreas[0]?.area || 0;
+    const keptRings = polyAreas
+      .filter((p, idx) => idx === 0 || p.area >= maxA * 0.015)
+      .slice(0, 6)
+      .map((p) => simplifyLonLatRing(p.outer, maxA < 0.002 ? 0.05 : 0.14))
+      .filter((r) => r.length >= 4);
+
+    borderCountries[iso2] = {
+      c: [Math.round(centroid[0] * 100) / 100, Math.round(centroid[1] * 100) / 100],
+      rings: keptRings,
+      neighbors: [],
+    };
+  }
+
+  // Known overseas-territory non-homeland edges to exclude
+  const EXCLUDE_EDGES = new Set([
+    'BR-FR', 'FR-SR', 'ES-MA', 'GB-ES', 'NL-FR', 'CY-GB',
+  ]);
+
+  const edgeKey = (a, b) => (a < b ? `${a}-${b}` : `${b}-${a}`);
+
+  for (const [idx, isoA] of idxToIso) {
+    const nbrIndices = rawNeighbors[idx] || [];
+    for (const nIdx of nbrIndices) {
+      const isoB = idxToIso.get(nIdx);
+      if (!isoB || isoA === isoB) continue;
+      if (EXCLUDE_EDGES.has(edgeKey(isoA, isoB))) continue;
+
+      // Also guard against any overseas territory > 45 deg away (except Russia spanning Eurasia)
+      const distDeg = (geoDistance(homelandCentroids.get(isoA), homelandCentroids.get(isoB)) * 180) / Math.PI;
+      if (isoA !== 'RU' && isoB !== 'RU' && distDeg > 40) continue;
+
+      if (!borderCountries[isoA].neighbors.includes(isoB)) {
+        borderCountries[isoA].neighbors.push(isoB);
+      }
+      if (!borderCountries[isoB].neighbors.includes(isoA)) {
+        borderCountries[isoB].neighbors.push(isoA);
+      }
+    }
+  }
+
+  // Sort neighbor lists deterministically & drop pure island nations (0 land borders)
+  const finalBorders = {};
+  let edgeCount = 0;
+  for (const [iso2, entry] of Object.entries(borderCountries)) {
+    if (entry.neighbors.length === 0) continue;
+    entry.neighbors.sort();
+    edgeCount += entry.neighbors.length;
+    finalBorders[iso2] = entry;
+  }
+
+  const borderFile = path.join(outDir, 'borderData.json');
+  fs.writeFileSync(borderFile, JSON.stringify(finalBorders), 'utf8');
+  const borderSizeKb = (fs.statSync(borderFile).size / 1024).toFixed(1);
+  console.log(
+    `Generated Border Hop data: ${Object.keys(finalBorders).length} connected countries, ${edgeCount / 2} land borders -> src/data/borderData.json (${borderSizeKb} KB)`
+  );
+
   // Generate PNG icons for Android Chrome PWA installability
   const pubDir = path.join(ROOT, 'public');
   fs.mkdirSync(pubDir, { recursive: true });

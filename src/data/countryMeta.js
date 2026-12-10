@@ -20,6 +20,8 @@ export function getModeRoundLabel(modeKey) {
   if (modeKey === 'flags_hardcore') return 'Flags · Hardcore';
   if (modeKey === 'shapes_hardcore') return 'Shapes · Hardcore';
   if (modeKey === 'capitals_hardcore') return 'Capitals · Hardcore';
+  if (modeKey === 'borderHop_hardcore') return 'Border Hop · Hardcore';
+  if (modeKey === 'borderHop') return 'Border Hop';
   if (modeKey === 'flags_30') return 'Flags Quiz (30)';
   if (modeKey === 'flags_50') return 'Flags Quiz (50)';
   if (modeKey === 'flags_all') return 'Flags Quiz (All)';
@@ -55,6 +57,12 @@ export const MODE_META = {
     title: 'Higher or Lower',
     subtitle: 'Population & land area',
     roundLabel: 'Higher or Lower',
+  },
+  borderHop: {
+    id: 'borderHop',
+    title: 'Border Hop',
+    subtitle: 'Connect neighboring countries',
+    roundLabel: 'Border Hop',
   },
   weakSpots: {
     id: 'weakSpots',
