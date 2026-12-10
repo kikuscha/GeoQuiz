@@ -220,6 +220,8 @@ function getMainGeometry(feature, iso2) {
     iso2 === 'CA' ? 45 :
     iso2 === 'ID' ? 32 :
     iso2 === 'CL' ? 30 :
+    iso2 === 'AU' ? 25 :
+    iso2 === 'MY' ? 20 :
     iso2 === 'NZ' || iso2 === 'JP' || iso2 === 'PH' || iso2 === 'GB' || iso2 === 'DK' ? 18 :
     15;
 
@@ -509,15 +511,21 @@ function main() {
   const world10 = JSON.parse(fs.readFileSync(atlas10Path, 'utf8'));
   const geo10 = topojson.feature(world10, world10.objects.countries);
 
-  const feature50ById = new Map();
-  for (const f of geo50.features) {
-    feature50ById.set(String(f.id).padStart(3, '0'), f);
-  }
+  const indexByLargestArea = (features) => {
+    const map = new Map();
+    for (const f of features) {
+      if (f.id == null) continue;
+      const key = String(f.id).padStart(3, '0');
+      const existing = map.get(key);
+      if (!existing || geoArea(f) > geoArea(existing)) {
+        map.set(key, f);
+      }
+    }
+    return map;
+  };
 
-  const feature10ById = new Map();
-  for (const f of geo10.features) {
-    feature10ById.set(String(f.id).padStart(3, '0'), f);
-  }
+  const feature50ById = indexByLargestArea(geo50.features);
+  const feature10ById = indexByLargestArea(geo10.features);
 
   const countries = [];
   const skipped = [];
