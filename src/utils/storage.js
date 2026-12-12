@@ -9,6 +9,11 @@ export const DEFAULT_SAVE = {
   },
   records: {},
   mastery: {},
+  achievements: {},
+  stats: {
+    flawlessHardcoreClears: 0,
+    bestHardcoreBorderRoutes: 0,
+  },
 };
 
 export function createEmptyRecord() {
@@ -95,6 +100,23 @@ export function sanitizeSave(raw) {
     }
   }
 
+  if (raw.achievements && typeof raw.achievements === 'object') {
+    for (const [id, ts] of Object.entries(raw.achievements)) {
+      if (typeof id === 'string' && Number.isFinite(ts) && ts > 0) {
+        safe.achievements[id] = Math.round(ts);
+      }
+    }
+  }
+
+  if (raw.stats && typeof raw.stats === 'object') {
+    safe.stats.flawlessHardcoreClears = Number.isFinite(raw.stats.flawlessHardcoreClears)
+      ? Math.max(0, Math.round(raw.stats.flawlessHardcoreClears))
+      : 0;
+    safe.stats.bestHardcoreBorderRoutes = Number.isFinite(raw.stats.bestHardcoreBorderRoutes)
+      ? Math.max(0, Math.round(raw.stats.bestHardcoreBorderRoutes))
+      : 0;
+  }
+
   return safe;
 }
 
@@ -132,10 +154,34 @@ export function getContinentSummary(save, continent) {
  */
 export function recordRoundResult(
   save,
-  { mode, continent, score, bestStreak, timeMs, correctCount, totalCount, itemResults }
+  {
+    mode,
+    continent,
+    score,
+    bestStreak,
+    timeMs,
+    correctCount,
+    totalCount,
+    hardcoreCleared,
+    routesCleared,
+    itemResults,
+  }
 ) {
   const nextSave = structuredClone(save);
   if (!nextSave.records[mode]) nextSave.records[mode] = {};
+  if (!nextSave.stats) {
+    nextSave.stats = { flawlessHardcoreClears: 0, bestHardcoreBorderRoutes: 0 };
+  }
+
+  if (hardcoreCleared) {
+    nextSave.stats.flawlessHardcoreClears += 1;
+  }
+  if (mode === 'borderHop_hardcore' && Number.isFinite(routesCleared)) {
+    nextSave.stats.bestHardcoreBorderRoutes = Math.max(
+      nextSave.stats.bestHardcoreBorderRoutes || 0,
+      routesCleared
+    );
+  }
 
   const prev = nextSave.records[mode][continent]
     ? { ...nextSave.records[mode][continent] }

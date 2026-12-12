@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import {
+  Award,
   Check,
   Clock,
   Flame,
@@ -30,6 +31,7 @@ export function RoundSummary({ result, onPlayAgain, onGoHome }) {
     itemResults,
     newRecords,
     updatedRecord,
+    newlyUnlockedAchievements = [],
   } = result;
 
   const isHardcore = Boolean(hardcore || isHardcoreModeKey(mode));
@@ -45,10 +47,10 @@ export function RoundSummary({ result, onPlayAgain, onGoHome }) {
   const displayResults = isHardcore ? [...itemResults].reverse() : itemResults;
 
   useEffect(() => {
-    if (anyNewRecord) {
+    if (anyNewRecord || newlyUnlockedAchievements.length > 0) {
       haptics.record();
     }
-  }, [anyNewRecord]);
+  }, [anyNewRecord, newlyUnlockedAchievements.length]);
 
   const modeLabel = getModeRoundLabel(mode);
 
@@ -95,6 +97,32 @@ export function RoundSummary({ result, onPlayAgain, onGoHome }) {
               : `${modeLabel} · ${continent} · ${correctCount}/${totalCount} correct`}
         </p>
       </div>
+
+      {/* Newly Unlocked Achievements Celebration Banner */}
+      {newlyUnlockedAchievements.length > 0 && (
+        <section className="mb-2.5 rounded-2xl border border-amber-400/45 bg-gradient-to-r from-amber-500/15 via-yellow-500/10 to-emerald-500/10 p-3 space-y-1.5 shrink-0 animate-pop">
+          <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-amber-700 dark:text-amber-300">
+            <Award className="w-3.5 h-3.5" />
+            <span>
+              {newlyUnlockedAchievements.length === 1
+                ? 'Achievement Unlocked!'
+                : `${newlyUnlockedAchievements.length} Achievements Unlocked!`}
+            </span>
+          </div>
+          <div className="space-y-1">
+            {newlyUnlockedAchievements.map((ach) => (
+              <div key={ach.id} className="flex items-center justify-between gap-2 text-xs">
+                <span className="font-bold text-slate-900 dark:text-white truncate">
+                  {ach.title}
+                </span>
+                <span className="text-slate-600 dark:text-slate-300 truncate text-right">
+                  {ach.desc}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* 2x2 Bento Metrics Grid */}
       <section className="grid grid-cols-2 gap-2.5 shrink-0">

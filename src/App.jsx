@@ -6,6 +6,7 @@ import {
   persistSave,
   recordRoundResult,
 } from './utils/storage.js';
+import { syncAchievements } from './utils/achievements.js';
 import { haptics, setHapticsEnabled } from './utils/haptics.js';
 import { HomeScreen } from './components/HomeScreen.jsx';
 import { QuizFlagsShapes } from './components/QuizFlagsShapes.jsx';
@@ -13,16 +14,23 @@ import { QuizCapitalsMatch } from './components/QuizCapitalsMatch.jsx';
 import { QuizHigherLower } from './components/QuizHigherLower.jsx';
 import { QuizBorderHop } from './components/QuizBorderHop.jsx';
 import { RoundSummary } from './components/RoundSummary.jsx';
+import { RecordsModal } from './components/RecordsModal.jsx';
 import { SettingsModal } from './components/SettingsModal.jsx';
 
 export default function App() {
-  const [save, setSave] = useState(() => loadSave());
+  const [save, setSave] = useState(() => {
+    const loaded = loadSave();
+    const { nextSave } = syncAchievements(loaded);
+    if (nextSave !== loaded) persistSave(nextSave);
+    return nextSave;
+  });
   const [continent, setContinent] = useState('All');
   const [hardcore, setHardcore] = useState(false);
   const [screen, setScreen] = useState('home'); // 'home' | 'quiz' | 'summary'
   const [activeMode, setActiveMode] = useState(null);
   const [roundNonce, setRoundNonce] = useState(0);
   const [lastResult, setLastResult] = useState(null);
+  const [recordsOpen, setRecordsOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   // Sync dark/light theme class + Android browser theme-color meta tag
@@ -82,7 +90,8 @@ export default function App() {
   };
 
   const handleRoundComplete = (payload) => {
-    const { nextSave, newRecords } = recordRoundResult(save, payload);
+    const { nextSave: recordedSave, newRecords } = recordRoundResult(save, payload);
+    const { nextSave, newlyUnlocked } = syncAchievements(recordedSave);
     updateSave(nextSave);
 
     const updatedRecord = nextSave.records[payload.mode][payload.continent];
@@ -90,6 +99,7 @@ export default function App() {
       ...payload,
       newRecords,
       updatedRecord,
+      newlyUnlockedAchievements: newlyUnlocked,
     });
     setScreen('summary');
   };
@@ -127,6 +137,7 @@ export default function App() {
             onToggleHardcore={setHardcore}
             onStartMode={handleStartMode}
             onToggleTheme={handleToggleTheme}
+            onOpenRecords={() => setRecordsOpen(true)}
             onOpenSettings={() => setSettingsOpen(true)}
           />
         )}
@@ -187,13 +198,26 @@ export default function App() {
           />
         )}
 
+        {recordsOpen && (
+          <RecordsModal
+            countries={countriesData}
+            save={save}
+            initialContinent={continent}
+            initialHardcore={hardcore}
+            onClose={() => setRecordsOpen(false)}
+          />
+        )}
+
         {settingsOpen && (
           <SettingsModal
             save={save}
             onClose={() => setSettingsOpen(false)}
             onToggleTheme={handleToggleTheme}
             onToggleHaptics={handleToggleHaptics}
-            onImportSave={updateSave}
+            onImportSave={(imported) => {
+              const { nextSave } = syncAchievements(imported);
+              updateSave(nextSave);
+            }}
             onResetSave={handleResetSave}
           />
         )}
