@@ -71,15 +71,15 @@ export function findShortestPath(startIso, goalIso, allowedSet) {
 }
 
 /**
- * Picks a fun randomized Start -> Goal route with 2 to 4 intermediate countries
- * (3 to 5 total border crossings). Falls back to global routes for Oceania (all islands).
+ * Picks a fun randomized Start -> Goal route with a minimum of 4 intermediate countries
+ * (4 to 6 countries between Start and Finish). Falls back to global routes for Oceania (all islands).
  */
 export function pickBorderRoute(
   countries,
   continent,
   usedPairKeys = new Set(),
-  minIntermediate = 2,
-  maxIntermediate = 4
+  minIntermediate = 4,
+  maxIntermediate = 6
 ) {
   const effectiveContinent = continent === 'Oceania' ? 'All' : continent;
   const regionPool = filterByContinent(countries, effectiveContinent).filter(
@@ -106,7 +106,7 @@ export function pickBorderRoute(
     if (candidates.length > 0) {
       const picked = candidates[randomInt(candidates.length)];
       const path = findShortestPath(startCountry.iso2, picked.iso, allowedSet);
-      if (path && path.length >= 4) {
+      if (path && path.length >= minIntermediate + 2) {
         usedPairKeys.add(picked.pairKey);
         return {
           start: startCountry,
@@ -131,11 +131,26 @@ export function pickBorderRoute(
 }
 
 /**
- * Builds 4 randomized 2x2 Bento choices for the current frontier country:
- * - 1 valid optimal next neighbor on the shortest path toward goalIso
- * - 3 plausible regional decoys guaranteed NOT to border currIso (zero ambiguity!)
+ * Great-circle distance in km between two [lon, lat] points (Haversine).
  */
-export function buildHopChoices(currIso, goalIso, chain, route, allCountries) {
+function haversineKm([lon1, lat1], [lon2, lat2]) {
+  const toRad = Math.PI / 180;
+  const dLat = (lat2 - lat1) * toRad;
+  const dLon = (lon2 - lon1) * toRad;
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(lat1 * toRad) * Math.cos(lat2 * toRad) * Math.sin(dLon / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+/**
+ * Builds 4 (or 6 in Hardcore Tier 2) randomized Bento choices for the current frontier country:
+ * - 1 valid optimal next neighbor on the shortest path toward goalIso
+ * - Remaining decoys are geographically close countries from the SAME continent as the
+ *   correct next country (sampled from the nearest non-neighboring candidates so choices are
+ *   both genuinely challenging AND fresh every round), guaranteed NOT to border currIso.
+ */
+export function buildHopChoices(currIso, goalIso, chain, route, allCountries, choiceCount = 4) {
   const byIso = new Map(allCountries.map((c) => [c.iso2, c]));
   const blocked = new Set(chain.filter((iso) => iso !== currIso));
   const distToGoal = bfsDistancesTo(goalIso, route.allowedSet, blocked);
@@ -170,25 +185,46 @@ export function buildHopChoices(currIso, goalIso, chain, route, allCountries) {
   const correctCountry = byIso.get(correctIso);
   if (!correctCountry) return [];
 
-  // Decoys: prefer same continent, NEVER a real neighbor of currIso, never in chain, never goalIso
-  const decoyPool = shuffle(
-    route.regionPool.filter(
-      (c) =>
-        c.iso2 !== currIso &&
-        c.iso2 !== goalIso &&
-        c.iso2 !== correctIso &&
-        !chainSet.has(c.iso2) &&
-        !currNeighbors.has(c.iso2)
-    )
+  const decoyCount = Math.max(3, choiceCount - 1);
+  const targetCoord = borderData[correctIso]?.c || borderData[currIso]?.c;
+
+  const isEligibleDecoy = (c) =>
+    c.iso2 !== currIso &&
+    c.iso2 !== goalIso &&
+    c.iso2 !== correctIso &&
+    !chainSet.has(c.iso2) &&
+    !currNeighbors.has(c.iso2);
+
+  const rankByDistance = (list) => {
+    const withDist = list.map((c) => {
+      const coord = borderData[c.iso2]?.c;
+      const dist =
+        targetCoord && coord ? haversineKm(targetCoord, coord) : 20000;
+      return { country: c, dist };
+    });
+    withDist.sort((a, b) => a.dist - b.dist);
+    return withDist.map((x) => x.country);
+  };
+
+  // 1) Strongly prefer countries in the SAME continent as the correct answer, closest first
+  const sameContinent = rankByDistance(
+    allCountries.filter((c) => c.continent === correctCountry.continent && isEligibleDecoy(c))
   );
 
-  const decoys = decoyPool.slice(0, 3);
-  if (decoys.length < 3) {
+  // Sample randomly from the closest window (decoyCount + 4) so choices stay tight geographically
+  // while still feeling freshly randomized across rounds!
+  const nearbyWindowSize = Math.min(sameContinent.length, decoyCount + 4);
+  const decoys = shuffle(sameContinent.slice(0, nearbyWindowSize)).slice(0, decoyCount);
+
+  // 2) If same-continent non-neighbors weren't enough, fill with geographically closest global non-neighbors
+  if (decoys.length < decoyCount) {
     const used = new Set([currIso, goalIso, correctIso, ...chain, ...decoys.map((c) => c.iso2)]);
-    const extra = shuffle(
+    const globalNearby = rankByDistance(
       allCountries.filter((c) => !used.has(c.iso2) && !currNeighbors.has(c.iso2))
     );
-    decoys.push(...extra.slice(0, 3 - decoys.length));
+    const need = decoyCount - decoys.length;
+    const extraWindow = Math.min(globalNearby.length, need + 3);
+    decoys.push(...shuffle(globalNearby.slice(0, extraWindow)).slice(0, need));
   }
 
   return shuffle([correctCountry, ...decoys]);

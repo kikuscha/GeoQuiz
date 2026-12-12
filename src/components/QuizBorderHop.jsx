@@ -55,12 +55,14 @@ export function QuizBorderHop({
 
   const currIso = chain[chain.length - 1];
   const currCountry = byIso.get(currIso);
+  const isSixChoiceTier = hardcore && streak >= 20;
+  const choiceCount = isSixChoiceTier ? 6 : 4;
 
   const choices = useMemo(() => {
     if (!route || !currIso || routeWon) return [];
-    return buildHopChoices(currIso, route.goal.iso2, chain, route, countries);
+    return buildHopChoices(currIso, route.goal.iso2, chain, route, countries, choiceCount);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [route, currIso, routeWon]);
+  }, [route, currIso, routeWon, choiceCount]);
 
   const mapProjection = useMemo(() => {
     if (!route) return { pathsByIso: {}, centroidsByIso: {} };
@@ -255,9 +257,19 @@ export function QuizBorderHop({
         </div>
 
         {hardcore && (
-          <div className="flex items-center justify-center gap-1.5 py-1 px-3 rounded-full bg-rose-500/10 border border-rose-500/25 text-[11px] font-bold text-rose-600 dark:text-rose-300">
+          <div
+            className={`flex items-center justify-center gap-1.5 py-1 px-3 rounded-full border text-[11px] font-bold ${
+              isSixChoiceTier
+                ? 'bg-amber-500/15 border-amber-400/40 text-amber-700 dark:text-amber-300 animate-pop'
+                : 'bg-rose-500/10 border-rose-500/25 text-rose-600 dark:text-rose-300'
+            }`}
+          >
             <Skull className="w-3.5 h-3.5" />
-            <span>Hardcore · 1 wrong border ends the run</span>
+            <span>
+              {isSixChoiceTier
+                ? 'Hardcore Tier 2 · 6 choices active!'
+                : 'Hardcore · 1 wrong border ends run · 6 choices at 20🔥'}
+            </span>
           </div>
         )}
 
@@ -446,7 +458,7 @@ export function QuizBorderHop({
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className={`grid grid-cols-2 ${isSixChoiceTier ? 'gap-2' : 'gap-2.5'}`}>
             {choices.map((choice) => {
               const isWrong = wrongIso === choice.iso2;
               const tileStyle = isWrong
@@ -459,19 +471,31 @@ export function QuizBorderHop({
                   type="button"
                   disabled={wrongIso !== null}
                   onClick={() => handlePick(choice)}
-                  className={`bento-btn relative min-h-[84px] px-3 py-2.5 rounded-2xl border flex flex-col items-center justify-center text-center gap-1.5 ${tileStyle}`}
+                  className={`bento-btn relative rounded-2xl border flex items-center justify-center ${
+                    isSixChoiceTier
+                      ? 'min-h-[60px] px-2.5 py-2 flex-row gap-2 text-left'
+                      : 'min-h-[84px] px-3 py-2.5 flex-col gap-1.5 text-center'
+                  } ${tileStyle}`}
                 >
                   {isWrong && (
-                    <span className="absolute top-2 right-2 w-5 h-5 rounded-full bg-rose-500 text-white flex items-center justify-center">
-                      <X className="w-3.5 h-3.5" strokeWidth={3} />
+                    <span className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-rose-500 text-white flex items-center justify-center">
+                      <X className="w-3 h-3" strokeWidth={3} />
                     </span>
                   )}
                   <FlagSvg
                     svg={choice.flagSvg}
                     name={choice.name}
-                    className="w-9 h-6 rounded border border-black/10 dark:border-white/10 shadow-xs shrink-0"
+                    className={`${
+                      isSixChoiceTier ? 'w-8 h-5.5' : 'w-9 h-6'
+                    } rounded border border-black/10 dark:border-white/10 shadow-xs shrink-0`}
                   />
-                  <span className={`font-bold break-words ${getTileTextSize(choice.name)}`}>
+                  <span
+                    className={`font-bold break-words ${
+                      isSixChoiceTier
+                        ? 'text-[13px] leading-tight line-clamp-2 flex-1'
+                        : getTileTextSize(choice.name)
+                    }`}
+                  >
                     {choice.name}
                   </span>
                 </button>

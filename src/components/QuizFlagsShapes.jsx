@@ -66,7 +66,15 @@ function buildQuestions(mode, countries, continent, mastery, flagsLength, hardco
           : 'shapes'
         : mode;
 
-    const choices = pickDistractors(t.country, pool, countries, 3, recentDistractorIsos);
+    // In Hardcore mode, once the player hits a streak of 20 (index >= 20), escalate from 4 to 6 choices
+    const distractorCount = hardcore && idx >= 20 ? 5 : 3;
+    const choices = pickDistractors(
+      t.country,
+      pool,
+      countries,
+      distractorCount,
+      recentDistractorIsos
+    );
     recentDistractorIsos = new Set(
       choices.filter((c) => c.iso2 !== t.country.iso2).map((c) => c.iso2)
     );
@@ -123,6 +131,7 @@ export function QuizFlagsShapes({
   }, []);
 
   const current = questions[qIndex];
+  const isSixChoiceTier = isHardcore && current.choices.length >= 6;
   const progressPct = ((qIndex + (selectedIso ? 1 : 0)) / questions.length) * 100;
 
   const handleAnswer = (choice) => {
@@ -191,7 +200,12 @@ export function QuizFlagsShapes({
     }, isCorrect ? 640 : 1050);
   };
 
-  const getTileTextSize = (name) => {
+  const getTileTextSize = (name, compact = false) => {
+    if (compact) {
+      if (name.length > 20) return 'text-xs leading-tight';
+      if (name.length > 13) return 'text-[14px] leading-tight';
+      return 'text-[15px] leading-tight';
+    }
     if (name.length > 20) return 'text-sm leading-tight';
     if (name.length > 13) return 'text-[16px] leading-tight';
     return 'text-[18px] leading-tight';
@@ -250,9 +264,19 @@ export function QuizFlagsShapes({
 
         {/* Quick 10 / 30 / 50 / All Switcher in Standard Flags Mode (or Hardcore Sudden-Death Banner) */}
         {isHardcore ? (
-          <div className="flex items-center justify-center gap-1.5 py-1 px-3 rounded-full bg-rose-500/10 border border-rose-500/25 text-[11px] font-bold text-rose-600 dark:text-rose-300">
+          <div
+            className={`flex items-center justify-center gap-1.5 py-1 px-3 rounded-full border text-[11px] font-bold ${
+              isSixChoiceTier
+                ? 'bg-amber-500/15 border-amber-400/40 text-amber-700 dark:text-amber-300 animate-pop'
+                : 'bg-rose-500/10 border-rose-500/25 text-rose-600 dark:text-rose-300'
+            }`}
+          >
             <Skull className="w-3.5 h-3.5" />
-            <span>Hardcore · 1 mistake ends the run · Clear all {questions.length}</span>
+            <span>
+              {isSixChoiceTier
+                ? `Hardcore Tier 2 · 6 choices active! · Clear all ${questions.length}`
+                : `Hardcore · 1 mistake ends run · 6 choices at 20🔥`}
+            </span>
           </div>
         ) : (
           mode === 'flags' &&
@@ -337,9 +361,9 @@ export function QuizFlagsShapes({
         </div>
       </section>
 
-      {/* Lower Thumb-Zone 2x2 Bento Touch Answer Grid (Centered Bold Labels, Zero Wasted White Space) */}
+      {/* Lower Thumb-Zone 2x2 (or 2x3 at Hardcore Streak 20+) Bento Touch Answer Grid */}
       <section className="pt-2 pb-1 shrink-0">
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className={`grid grid-cols-2 ${isSixChoiceTier ? 'gap-2' : 'gap-2.5'}`}>
           {current.choices.map((choice) => {
             const isTarget = choice.iso2 === current.country.iso2;
             const isPicked = selectedIso === choice.iso2;
@@ -355,7 +379,7 @@ export function QuizFlagsShapes({
                   'bg-emerald-50 border-emerald-500 text-emerald-950 dark:bg-emerald-500/20 dark:border-emerald-400 dark:text-emerald-100';
                 anim = isPicked ? 'animate-pop' : '';
                 badge = (
-                  <span className="absolute top-2 right-2 w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center">
+                  <span className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center">
                     <Check className="w-3.5 h-3.5" strokeWidth={3} />
                   </span>
                 );
@@ -364,7 +388,7 @@ export function QuizFlagsShapes({
                   'bg-rose-50 border-rose-500 text-rose-950 dark:bg-rose-500/20 dark:border-rose-400 dark:text-rose-100';
                 anim = 'animate-shake';
                 badge = (
-                  <span className="absolute top-2 right-2 w-5 h-5 rounded-full bg-rose-500 text-white flex items-center justify-center">
+                  <span className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-rose-500 text-white flex items-center justify-center">
                     <X className="w-3.5 h-3.5" strokeWidth={3} />
                   </span>
                 );
@@ -380,10 +404,12 @@ export function QuizFlagsShapes({
                 type="button"
                 disabled={selectedIso !== null}
                 onClick={() => handleAnswer(choice)}
-                className={`bento-btn ${anim} relative min-h-[84px] px-3 py-3 rounded-2xl border flex items-center justify-center text-center ${tileStyle}`}
+                className={`bento-btn ${anim} relative rounded-2xl border flex items-center justify-center text-center ${
+                  isSixChoiceTier ? 'min-h-[62px] px-2.5 py-2' : 'min-h-[84px] px-3 py-3'
+                } ${tileStyle}`}
               >
                 {badge}
-                <span className={`font-bold break-words ${getTileTextSize(choice.name)}`}>
+                <span className={`font-bold break-words ${getTileTextSize(choice.name, isSixChoiceTier)}`}>
                   {choice.name}
                 </span>
               </button>
