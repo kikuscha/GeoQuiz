@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Clock, Flame, Maximize2, Users, X } from 'lucide-react';
+import { Check, Clock, Flame, Maximize2, Skull, Users, X } from 'lucide-react';
 import {
   filterByContinent,
   formatArea,
@@ -11,53 +11,52 @@ import {
 import { FlagSvg } from './FlagSvg.jsx';
 import { haptics } from '../utils/haptics.js';
 
-const ROUND_LENGTH = 10;
+const STANDARD_ROUND_LENGTH = 10;
 
-function buildComparisonPairs(countries, continent, metricMode) {
-  const pool = filterByContinent(countries, continent);
-  const pairs = [];
-  const usedPairs = new Set();
+function pickNextPair(pool, metricMode, index, usedPairs) {
+  const metric =
+    metricMode === 'mix' ? (index % 2 === 0 ? 'population' : 'area_km2') : metricMode;
 
-  for (let i = 0; i < ROUND_LENGTH; i++) {
-    const metric =
-      metricMode === 'mix' ? (i % 2 === 0 ? 'population' : 'area_km2') : metricMode;
+  let left = null;
+  let right = null;
 
-    let left = null;
-    let right = null;
-
-    for (let attempt = 0; attempt < 30; attempt++) {
-      const picks = shuffle(pool);
-      const a = picks[0];
-      const b = picks[1];
-      if (!a || !b || a.iso2 === b.iso2) continue;
-      if (a[metric] === b[metric]) continue;
-      const key = [a.iso2, b.iso2, metric].sort().join('-');
-      if (!usedPairs.has(key) || attempt > 20) {
-        usedPairs.add(key);
-        left = a;
-        right = b;
-        break;
-      }
-    }
-
-    if (left && right) {
-      const swap = randomInt(2) === 1;
-      pairs.push({ top: swap ? right : left, bottom: swap ? left : right, metric });
+  for (let attempt = 0; attempt < 35; attempt++) {
+    const picks = shuffle(pool);
+    const a = picks[0];
+    const b = picks[1];
+    if (!a || !b || a.iso2 === b.iso2) continue;
+    if (a[metric] === b[metric]) continue;
+    const key = [a.iso2, b.iso2, metric].sort().join('-');
+    if (!usedPairs.has(key) || attempt > 22) {
+      usedPairs.add(key);
+      if (usedPairs.size > 60) usedPairs.clear();
+      left = a;
+      right = b;
+      break;
     }
   }
 
-  return pairs;
+  if (!left || !right) return null;
+  const swap = randomInt(2) === 1;
+  return { top: swap ? right : left, bottom: swap ? left : right, metric };
 }
 
-export function QuizHigherLower({ countries, continent, onExit, onComplete }) {
+export function QuizHigherLower({
+  countries,
+  continent,
+  hardcore = false,
+  onExit,
+  onComplete,
+}) {
+  const pool = useMemo(() => filterByContinent(countries, continent), [countries, continent]);
+
   const [metricMode, setMetricMode] = useState('mix');
-  const pairs = useMemo(
-    () => buildComparisonPairs(countries, continent, metricMode),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [continent, metricMode]
-  );
+  const usedPairsRef = useRef(new Set());
 
   const [qIndex, setQIndex] = useState(0);
+  const [current, setCurrent] = useState(() =>
+    pickNextPair(pool, 'mix', 0, usedPairsRef.current)
+  );
   const [pickedSide, setPickedSide] = useState(null);
   const [streak, setStreak] = useState(0);
   const [bestStreak, setBestStreak] = useState(0);
@@ -70,9 +69,11 @@ export function QuizHigherLower({ countries, continent, onExit, onComplete }) {
   const timeoutRef = useRef(null);
 
   useEffect(() => {
+    usedPairsRef.current = new Set();
     startTimeRef.current = Date.now();
     resultsRef.current = [];
     setQIndex(0);
+    setCurrent(pickNextPair(pool, metricMode, 0, usedPairsRef.current));
     setPickedSide(null);
     setStreak(0);
     setBestStreak(0);
@@ -86,12 +87,13 @@ export function QuizHigherLower({ countries, continent, onExit, onComplete }) {
       clearInterval(interval);
       if (timeoutRef.current) clearTimeout(timeoutRef.current);
     };
-  }, [metricMode, continent]);
-
-  const current = pairs[qIndex];
-  const progressPct = ((qIndex + (pickedSide ? 1 : 0)) / pairs.length) * 100;
+  }, [metricMode, pool]);
 
   if (!current) return null;
+
+  const progressPct = hardcore
+    ? Math.min(100, ((qIndex % 10) + (pickedSide ? 1 : 0)) * 10)
+    : ((qIndex + (pickedSide ? 1 : 0)) / STANDARD_ROUND_LENGTH) * 100;
 
   const isPop = current.metric === 'population';
   const topVal = current.top[current.metric];
@@ -131,26 +133,33 @@ export function QuizHigherLower({ countries, continent, onExit, onComplete }) {
       detail: `${isPop ? 'Pop' : 'Area'}: ${formatVal(winnerCountry[current.metric])} vs ${loserCountry.name} (${formatVal(loserCountry[current.metric])})`,
     });
 
+    const isHardcoreFail = hardcore && !isCorrect;
+    const isStandardEnd = !hardcore && qIndex + 1 >= STANDARD_ROUND_LENGTH;
+
     timeoutRef.current = setTimeout(() => {
       setPopStreak(false);
-      if (qIndex + 1 >= pairs.length) {
+      if (isHardcoreFail || isStandardEnd) {
         const finalTime = Date.now() - startTimeRef.current;
         const correctCount = resultsRef.current.filter((r) => r.correct).length;
         onComplete({
-          mode: 'higherLower',
+          mode: hardcore ? 'higherLower_hardcore' : 'higherLower',
           continent,
           score: nextScore,
           bestStreak: nextBestStreak,
           timeMs: finalTime,
           correctCount,
-          totalCount: pairs.length,
+          totalCount: resultsRef.current.length,
+          hardcore,
+          hardcoreCleared: false,
           itemResults: resultsRef.current,
         });
       } else {
+        const nextIdx = qIndex + 1;
         setPickedSide(null);
-        setQIndex((prev) => prev + 1);
+        setQIndex(nextIdx);
+        setCurrent(pickNextPair(pool, metricMode, nextIdx, usedPairsRef.current));
       }
-    }, 1150);
+    }, 1100);
   };
 
   const renderCard = (country, side) => {
@@ -184,9 +193,8 @@ export function QuizHigherLower({ countries, continent, onExit, onComplete }) {
         type="button"
         disabled={revealed}
         onClick={() => handlePick(side)}
-        className={`bento-btn ${anim} relative w-full flex-1 rounded-3xl border px-4 py-4 flex flex-col items-center justify-center text-center gap-2.5 min-h-[180px] ${style}`}
+        className={`bento-btn ${anim} relative w-full flex-1 rounded-3xl border px-4 py-4 flex flex-col items-center justify-center text-center gap-2.5 min-h-[176px] ${style}`}
       >
-        {/* Top-Right Result Pill Overlay */}
         {revealed && isWinner && (
           <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-emerald-500 text-white text-[11px] font-bold flex items-center gap-1 shadow-xs">
             <Check className="w-3 h-3" strokeWidth={3} />
@@ -199,7 +207,6 @@ export function QuizHigherLower({ countries, continent, onExit, onComplete }) {
           </span>
         )}
 
-        {/* Prominent Centered Flag + Country Identity */}
         <FlagSvg
           svg={country.flagSvg}
           name={country.name}
@@ -215,7 +222,6 @@ export function QuizHigherLower({ countries, continent, onExit, onComplete }) {
           </div>
         </div>
 
-        {/* Bottom Value Bar (Compact & Centered) */}
         {revealed ? (
           <div className="w-full max-w-[280px] space-y-1.5 pt-0.5 animate-fade-up">
             <div className="text-xl font-black text-slate-900 dark:text-white tabular-nums leading-none">
@@ -274,7 +280,9 @@ export function QuizHigherLower({ countries, continent, onExit, onComplete }) {
                 }}
                 className={`px-2.5 py-1 rounded-full transition-colors ${
                   metricMode === tab.id
-                    ? 'bg-slate-900 text-white dark:bg-indigo-500 dark:text-white'
+                    ? hardcore
+                      ? 'bg-rose-600 text-white'
+                      : 'bg-slate-900 text-white dark:bg-indigo-500 dark:text-white'
                     : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
@@ -302,10 +310,21 @@ export function QuizHigherLower({ countries, continent, onExit, onComplete }) {
           </div>
         </div>
 
+        {hardcore && (
+          <div className="flex items-center justify-center gap-1.5 py-1 px-3 rounded-full bg-rose-500/10 border border-rose-500/25 text-[11px] font-bold text-rose-600 dark:text-rose-300">
+            <Skull className="w-3.5 h-3.5" />
+            <span>Hardcore · Endless survival · 1 mistake ends run</span>
+          </div>
+        )}
+
         {/* Progress Bar */}
         <div className="h-1.5 w-full rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-sky-500 to-emerald-400 transition-all duration-300"
+            className={`h-full rounded-full transition-all duration-300 ${
+              hardcore
+                ? 'bg-gradient-to-r from-rose-500 to-amber-400'
+                : 'bg-gradient-to-r from-sky-500 to-emerald-400'
+            }`}
             style={{ width: `${progressPct}%` }}
           />
         </div>
@@ -325,7 +344,7 @@ export function QuizHigherLower({ countries, continent, onExit, onComplete }) {
         </div>
 
         <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
-          {qIndex + 1} / {pairs.length}
+          {hardcore ? `Round #${qIndex + 1}` : `${qIndex + 1} / ${STANDARD_ROUND_LENGTH}`}
         </span>
       </div>
 

@@ -20,6 +20,7 @@ export function getModeRoundLabel(modeKey) {
   if (modeKey === 'flags_hardcore') return 'Flags · Hardcore';
   if (modeKey === 'shapes_hardcore') return 'Shapes · Hardcore';
   if (modeKey === 'capitals_hardcore') return 'Capitals · Hardcore';
+  if (modeKey === 'higherLower_hardcore') return 'High / Low · Hardcore';
   if (modeKey === 'borderHop_hardcore') return 'Border Hop · Hardcore';
   if (modeKey === 'borderHop') return 'Border Hop';
   if (modeKey === 'flags_30') return 'Flags Quiz (30)';

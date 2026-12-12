@@ -84,6 +84,7 @@ export function RecordsModal({ countries, save, initialContinent, initialHardcor
     { key: 'flags_hardcore', label: 'Flags · Hardcore', Icon: Flag, tint: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400' },
     { key: 'shapes_hardcore', label: 'Shapes · Hardcore', Icon: MapIcon, tint: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400' },
     { key: 'capitals_hardcore', label: 'Capitals · Hardcore', Icon: Zap, tint: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400' },
+    { key: 'higherLower_hardcore', label: 'High / Low · Hardcore', Icon: ArrowUpDown, tint: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400' },
     { key: 'borderHop_hardcore', label: 'Border Hop · Hardcore', Icon: Route, tint: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400' },
   ];
 

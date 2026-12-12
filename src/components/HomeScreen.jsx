@@ -56,7 +56,7 @@ export function HomeScreen({
   const shapesRec = getModeRecord(save, hardcore ? 'shapes_hardcore' : 'shapes', continent);
   const capitalsRec = getModeRecord(save, hardcore ? 'capitals_hardcore' : 'capitals', continent);
   const borderRec = getModeRecord(save, hardcore ? 'borderHop_hardcore' : 'borderHop', continent);
-  const higherRec = getModeRecord(save, 'higherLower', continent);
+  const higherRec = getModeRecord(save, hardcore ? 'higherLower_hardcore' : 'higherLower', continent);
 
   const handleContinent = (c) => {
     haptics.tap();
@@ -207,7 +207,7 @@ export function HomeScreen({
 
           {hardcore ? (
             <div className="flex items-center justify-between px-1 text-[11px] font-semibold text-rose-600 dark:text-rose-300">
-              <span>1 mistake ends run · 6 choices at 20🔥</span>
+              <span>1 mistake ends run · All 5 modes · 6 choices at 20🔥</span>
               <span className="tabular-nums font-bold shrink-0 ml-2">All {pool.length}</span>
             </div>
           ) : (
@@ -417,17 +417,37 @@ export function HomeScreen({
           <button
             type="button"
             onClick={() => handleMode('higherLower')}
-            className={`bento-btn relative overflow-hidden text-left p-4 rounded-2xl border flex flex-col justify-between min-h-[118px] ${standardCardBorder}`}
+            className={`bento-btn relative overflow-hidden text-left p-4 rounded-2xl border flex flex-col justify-between min-h-[118px] ${
+              hardcore ? hardcoreCardBorder : standardCardBorder
+            }`}
           >
             <ArrowUpDown className="w-16 h-16 absolute -right-3 -bottom-3 text-sky-500 opacity-[0.07] pointer-events-none" />
             <div className="flex items-start justify-between gap-2">
-              <div className="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400 flex items-center justify-center">
+              <div
+                className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+                  hardcore
+                    ? 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400'
+                    : 'bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400'
+                }`}
+              >
                 <ArrowUpDown className="w-5 h-5" />
               </div>
-              {higherRec.bestStreak > 0 && (
-                <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 dark:bg-white/[0.06] dark:text-slate-300 text-[11px] font-semibold tabular-nums">
-                  {higherRec.bestStreak}🔥
-                </span>
+              {hardcore ? (
+                higherRec.bestStreak > 0 ? (
+                  <span className="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-300 text-[11px] font-bold tabular-nums">
+                    {higherRec.bestStreak}🔥
+                  </span>
+                ) : (
+                  <span className="px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-300 text-[10px] font-extrabold uppercase">
+                    1 Life
+                  </span>
+                )
+              ) : (
+                higherRec.bestStreak > 0 && (
+                  <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 dark:bg-white/[0.06] dark:text-slate-300 text-[11px] font-semibold tabular-nums">
+                    {higherRec.bestStreak}🔥
+                  </span>
+                )
               )}
             </div>
             <div>
@@ -435,9 +455,13 @@ export function HomeScreen({
                 High / Low
               </div>
               <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums truncate">
-                {higherRec.gamesPlayed > 0
-                  ? `Best ${higherRec.highScore.toLocaleString()} · ${higherRec.bestAccuracy}%`
-                  : 'Pop & land area'}
+                {hardcore
+                  ? higherRec.bestStreak > 0
+                    ? `Endless · Best 🔥 ${higherRec.bestStreak}`
+                    : 'Hardcore · Endless survival'
+                  : higherRec.gamesPlayed > 0
+                    ? `Best ${higherRec.highScore.toLocaleString()} · ${higherRec.bestAccuracy}%`
+                    : 'Pop & land area'}
               </div>
             </div>
           </button>

@@ -171,9 +171,10 @@ export default function App() {
 
         {screen === 'quiz' && activeMode === 'higherLower' && (
           <QuizHigherLower
-            key={`higher-${continent}-${roundNonce}`}
+            key={`higher-${continent}-${hardcore ? 'hc' : 'std'}-${roundNonce}`}
             countries={countriesData}
             continent={continent}
+            hardcore={hardcore}
             onExit={handleGoHome}
             onComplete={handleRoundComplete}
           />

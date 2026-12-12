@@ -246,7 +246,7 @@ export function buildAchievementContext(save) {
       if (mode.startsWith('flags')) families.add('flags');
       else if (mode.startsWith('shapes')) families.add('shapes');
       else if (mode.startsWith('capitals')) families.add('capitals');
-      else if (mode === 'higherLower') families.add('higherLower');
+      else if (mode.startsWith('higherLower')) families.add('higherLower');
       else if (mode.startsWith('borderHop')) families.add('borderHop');
 
       if (!isHc && rec.bestAccuracy === 100) {
