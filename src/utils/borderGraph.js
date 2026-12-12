@@ -133,7 +133,7 @@ export function pickBorderRoute(
 /**
  * Great-circle distance in km between two [lon, lat] points (Haversine).
  */
-function haversineKm([lon1, lat1], [lon2, lat2]) {
+export function haversineKm([lon1, lat1], [lon2, lat2]) {
   const toRad = Math.PI / 180;
   const dLat = (lat2 - lat1) * toRad;
   const dLon = (lon2 - lon1) * toRad;
@@ -141,6 +141,82 @@ function haversineKm([lon1, lat1], [lon2, lat2]) {
     Math.sin(dLat / 2) ** 2 +
     Math.cos(lat1 * toRad) * Math.cos(lat2 * toRad) * Math.sin(dLon / 2) ** 2;
   return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+/**
+ * Picks a high-difficulty Border Blitz ("Spot the Neighbors") round:
+ * - Target country has >= 2 real land neighbors
+ * - 6 total choices: 2..4 real neighbors + remaining decoys
+ * - ALL decoys are strictly geographically nearby non-neighboring countries
+ *   (same continent first, ranked closest by Haversine distance to target)
+ */
+export function pickBorderBlitzRound(countries, continent, usedTargets = new Set()) {
+  const effectiveContinent = continent === 'Oceania' ? 'All' : continent;
+  const byIso = new Map(countries.map((c) => [c.iso2, c]));
+
+  const eligible = filterByContinent(countries, effectiveContinent).filter((c) => {
+    const nbrs = borderData[c.iso2]?.neighbors || [];
+    return nbrs.length >= 2;
+  });
+
+  let candidates = eligible.filter((c) => !usedTargets.has(c.iso2));
+  if (candidates.length === 0) {
+    usedTargets.clear();
+    candidates = eligible;
+  }
+
+  const target = shuffle(candidates)[0];
+  if (!target) return null;
+  usedTargets.add(target.iso2);
+
+  const realNeighborIsos = borderData[target.iso2].neighbors.filter((iso) => byIso.has(iso));
+  const realNeighborSet = new Set(realNeighborIsos);
+
+  // Pick 2..4 real neighbors (prefer 3 or 4 when available for strong challenge)
+  const maxPick = Math.min(4, realNeighborIsos.length);
+  const minPick = realNeighborIsos.length >= 3 ? 3 : 2;
+  const numNeighbors = minPick + randomInt(maxPick - minPick + 1);
+  const pickedNeighbors = shuffle(realNeighborIsos)
+    .slice(0, numNeighbors)
+    .map((iso) => byIso.get(iso));
+
+  const decoyCount = 6 - pickedNeighbors.length;
+  const targetCoord = borderData[target.iso2]?.c || [target.lon, target.lat];
+
+  const rankClosest = (list) =>
+    list
+      .map((c) => {
+        const coord = borderData[c.iso2]?.c || [c.lon, c.lat];
+        return { country: c, dist: haversineKm(targetCoord, coord) };
+      })
+      .sort((a, b) => a.dist - b.dist)
+      .map((x) => x.country);
+
+  const isEligibleDecoy = (c) =>
+    c.iso2 !== target.iso2 && !realNeighborSet.has(c.iso2);
+
+  // Strictly pull decoys from geographically closest non-neighbors in the same continent first
+  const sameContClosest = rankClosest(
+    countries.filter((c) => c.continent === target.continent && isEligibleDecoy(c))
+  );
+  const windowSize = Math.min(sameContClosest.length, decoyCount + 3);
+  const decoys = shuffle(sameContClosest.slice(0, windowSize)).slice(0, decoyCount);
+
+  if (decoys.length < decoyCount) {
+    const used = new Set([target.iso2, ...realNeighborIsos, ...decoys.map((c) => c.iso2)]);
+    const globalClosest = rankClosest(
+      countries.filter((c) => !used.has(c.iso2))
+    );
+    const need = decoyCount - decoys.length;
+    decoys.push(...shuffle(globalClosest.slice(0, need + 2)).slice(0, need));
+  }
+
+  return {
+    target,
+    effectiveContinent,
+    targetNeighborIsos: pickedNeighbors.map((c) => c.iso2),
+    options: shuffle([...pickedNeighbors, ...decoys]),
+  };
 }
 
 /**

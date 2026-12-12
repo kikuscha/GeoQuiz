@@ -22,7 +22,11 @@ export function getModeRoundLabel(modeKey) {
   if (modeKey === 'capitals_hardcore') return 'Capitals · Hardcore';
   if (modeKey === 'higherLower_hardcore') return 'High / Low · Hardcore';
   if (modeKey === 'borderHop_hardcore') return 'Border Hop · Hardcore';
+  if (modeKey === 'borderBlitz_hardcore') return 'Border Blitz · Hardcore';
+  if (modeKey === 'geoImpostor_hardcore') return 'Geo Impostor · Hardcore';
   if (modeKey === 'borderHop') return 'Border Hop';
+  if (modeKey === 'borderBlitz') return 'Border Blitz';
+  if (modeKey === 'geoImpostor') return 'Geo Impostor';
   if (modeKey === 'flags_30') return 'Flags Quiz (30)';
   if (modeKey === 'flags_50') return 'Flags Quiz (50)';
   if (modeKey === 'flags_all') return 'Flags Quiz (All)';
@@ -64,6 +68,18 @@ export const MODE_META = {
     title: 'Border Hop',
     subtitle: 'Connect neighboring countries',
     roundLabel: 'Border Hop',
+  },
+  borderBlitz: {
+    id: 'borderBlitz',
+    title: 'Border Blitz',
+    subtitle: 'Spot all bordering neighbors',
+    roundLabel: 'Border Blitz',
+  },
+  geoImpostor: {
+    id: 'geoImpostor',
+    title: 'Geo Impostor',
+    subtitle: 'Spot the odd one out',
+    roundLabel: 'Geo Impostor',
   },
   weakSpots: {
     id: 'weakSpots',

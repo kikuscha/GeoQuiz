@@ -13,6 +13,8 @@ import { QuizFlagsShapes } from './components/QuizFlagsShapes.jsx';
 import { QuizCapitalsMatch } from './components/QuizCapitalsMatch.jsx';
 import { QuizHigherLower } from './components/QuizHigherLower.jsx';
 import { QuizBorderHop } from './components/QuizBorderHop.jsx';
+import { QuizBorderBlitz } from './components/QuizBorderBlitz.jsx';
+import { QuizGeoImpostor } from './components/QuizGeoImpostor.jsx';
 import { RoundSummary } from './components/RoundSummary.jsx';
 import { RecordsModal } from './components/RecordsModal.jsx';
 import { SettingsModal } from './components/SettingsModal.jsx';
@@ -183,6 +185,28 @@ export default function App() {
         {screen === 'quiz' && activeMode === 'borderHop' && (
           <QuizBorderHop
             key={`borderHop-${continent}-${hardcore ? 'hc' : 'std'}-${roundNonce}`}
+            countries={countriesData}
+            continent={continent}
+            hardcore={hardcore}
+            onExit={handleGoHome}
+            onComplete={handleRoundComplete}
+          />
+        )}
+
+        {screen === 'quiz' && activeMode === 'borderBlitz' && (
+          <QuizBorderBlitz
+            key={`borderBlitz-${continent}-${hardcore ? 'hc' : 'std'}-${roundNonce}`}
+            countries={countriesData}
+            continent={continent}
+            hardcore={hardcore}
+            onExit={handleGoHome}
+            onComplete={handleRoundComplete}
+          />
+        )}
+
+        {screen === 'quiz' && activeMode === 'geoImpostor' && (
+          <QuizGeoImpostor
+            key={`geoImpostor-${continent}-${hardcore ? 'hc' : 'std'}-${roundNonce}`}
             countries={countriesData}
             continent={continent}
             hardcore={hardcore}

@@ -11,7 +11,9 @@ import {
   Globe,
   Lock,
   Map as MapIcon,
+  Radar,
   Route,
+  Search,
   Skull,
   Sparkles,
   Trophy,
@@ -76,16 +78,18 @@ export function RecordsModal({ countries, save, initialContinent, initialHardcor
     { key: 'flags_all', label: 'Flags (All)', Icon: Flag, tint: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400' },
     { key: 'shapes', label: 'Country Shapes', Icon: MapIcon, tint: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400' },
     { key: 'capitals', label: 'Capitals Match', Icon: Zap, tint: 'bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-400' },
-    { key: 'higherLower', label: 'Higher or Lower', Icon: ArrowUpDown, tint: 'bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400' },
     { key: 'borderHop', label: 'Border Hop', Icon: Route, tint: 'bg-cyan-50 text-cyan-600 dark:bg-cyan-500/15 dark:text-cyan-400' },
+    { key: 'borderBlitz', label: 'Border Blitz', Icon: Radar, tint: 'bg-teal-50 text-teal-600 dark:bg-teal-500/15 dark:text-teal-400' },
+    { key: 'geoImpostor', label: 'Geo Impostor', Icon: Search, tint: 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400' },
   ];
 
   const hardcoreRows = [
     { key: 'flags_hardcore', label: 'Flags · Hardcore', Icon: Flag, tint: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400' },
     { key: 'shapes_hardcore', label: 'Shapes · Hardcore', Icon: MapIcon, tint: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400' },
     { key: 'capitals_hardcore', label: 'Capitals · Hardcore', Icon: Zap, tint: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400' },
-    { key: 'higherLower_hardcore', label: 'High / Low · Hardcore', Icon: ArrowUpDown, tint: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400' },
     { key: 'borderHop_hardcore', label: 'Border Hop · Hardcore', Icon: Route, tint: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400' },
+    { key: 'borderBlitz_hardcore', label: 'Border Blitz · Hardcore', Icon: Radar, tint: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400' },
+    { key: 'geoImpostor_hardcore', label: 'Geo Impostor · Hardcore', Icon: Search, tint: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400' },
   ];
 
   const rows = recordMode === 'hc' ? hardcoreRows : standardRows;

@@ -36,7 +36,10 @@ export function RoundSummary({ result, onPlayAgain, onGoHome }) {
 
   const isHardcore = Boolean(hardcore || isHardcoreModeKey(mode));
   const isEndlessBorder = mode === 'borderHop_hardcore';
-  const isEndlessHighLow = mode === 'higherLower_hardcore';
+  const isEndlessSurvival =
+    mode === 'higherLower_hardcore' ||
+    mode === 'borderBlitz_hardcore' ||
+    mode === 'geoImpostor_hardcore';
   const accuracy = totalCount > 0 ? Math.round((correctCount / totalCount) * 100) : 0;
   const anyNewRecord =
     newRecords.highScore ||
@@ -93,8 +96,8 @@ export function RoundSummary({ result, onPlayAgain, onGoHome }) {
         <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
           {isEndlessBorder
             ? `${modeLabel} · ${continent} · ${routesCleared ?? 0} routes · ${correctCount} hops`
-            : isEndlessHighLow
-              ? `${modeLabel} · ${continent} · Survived ${correctCount} comparisons`
+            : isEndlessSurvival
+              ? `${modeLabel} · ${continent} · Survived ${correctCount} rounds`
               : isHardcore
                 ? `${modeLabel} · ${continent} · Cleared ${correctCount}/${totalCount}`
                 : `${modeLabel} · ${continent} · ${correctCount}/${totalCount} correct`}
@@ -137,11 +140,11 @@ export function RoundSummary({ result, onPlayAgain, onGoHome }) {
           isNew={newRecords.highScore}
         />
         <MetricTile
-          label={isEndlessBorder ? 'Routes' : isEndlessHighLow ? 'Survived' : isHardcore ? 'Cleared' : 'Accuracy'}
+          label={isEndlessBorder ? 'Routes' : isEndlessSurvival ? 'Survived' : isHardcore ? 'Cleared' : 'Accuracy'}
           value={
             isEndlessBorder
               ? String(routesCleared ?? 0)
-              : isEndlessHighLow
+              : isEndlessSurvival
                 ? String(correctCount)
                 : isHardcore
                   ? `${correctCount}/${totalCount}`
@@ -150,7 +153,7 @@ export function RoundSummary({ result, onPlayAgain, onGoHome }) {
           sub={
             isEndlessBorder
               ? `${correctCount} border hops`
-              : isEndlessHighLow
+              : isEndlessSurvival
                 ? `Best streak: ${updatedRecord.bestStreak}`
                 : isHardcore
                   ? `Best: ${updatedRecord.bestStreak}/${totalCount}`

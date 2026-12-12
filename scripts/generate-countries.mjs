@@ -224,10 +224,26 @@ const RAW_COUNTRIES = [
 ];
 
 // Tiny scattered atolls, micro-islands, and city-states omitted from Country Shapes quiz
-// (still included in Flags, Capitals Speed Match, Higher or Lower, and Weak Spots flags)
+// (still included in Flags, Capitals Speed Match, Geo Impostor, and Weak Spots flags)
 const SKIP_SHAPES_QUIZ = new Set([
   'AD', 'AG', 'BB', 'CV', 'DM', 'FM', 'GD', 'KI', 'KM', 'KN', 'LC', 'LI',
   'MC', 'MH', 'MT', 'MV', 'NR', 'PW', 'SC', 'SM', 'ST', 'TO', 'TV', 'VA', 'VC',
+]);
+
+// Complete, factually verified list of all 44 landlocked UN countries (including Caspian Sea nations)
+const LANDLOCKED_ISOS = new Set([
+  'AD', 'AF', 'AM', 'AT', 'AZ', 'BF', 'BI', 'BO', 'BT', 'BW', 'BY', 'CF',
+  'CH', 'CZ', 'ET', 'HU', 'KG', 'KZ', 'LA', 'LI', 'LS', 'LU', 'MD', 'MK',
+  'ML', 'MN', 'MW', 'NE', 'NP', 'PY', 'RS', 'RW', 'SK', 'SM', 'SS', 'SZ',
+  'TD', 'TJ', 'TM', 'UG', 'UZ', 'VA', 'ZM', 'ZW',
+]);
+
+// Factually verified sovereign island nations (no continental mainland territory)
+const ISLAND_ISOS = new Set([
+  'AG', 'AU', 'BB', 'BH', 'BN', 'BS', 'CU', 'CV', 'CY', 'DM', 'DO', 'FJ',
+  'FM', 'GB', 'GD', 'HT', 'ID', 'IE', 'IS', 'JM', 'JP', 'KI', 'KM', 'KN',
+  'LC', 'LK', 'MG', 'MH', 'MT', 'MU', 'MV', 'NR', 'NZ', 'PG', 'PH', 'PW',
+  'SB', 'SC', 'SG', 'ST', 'TL', 'TO', 'TT', 'TV', 'TW', 'VC', 'VU', 'WS',
 ]);
 
 // Filter distant overseas territories so silhouettes show the recognizable homeland
@@ -587,6 +603,8 @@ function main() {
       continue;
     }
 
+    const cleanFeat = getMainGeometry(feature, iso2);
+    const [cLon, cLat] = geoCentroid(cleanFeat);
     const silhouettePath = buildSilhouettePath(feature, iso2);
     const flagSvg = cleanFlagSvg(fs.readFileSync(flagPath, 'utf8'), iso2);
 
@@ -602,6 +620,10 @@ function main() {
       continent,
       population,
       area_km2,
+      lat: Math.round(cLat * 100) / 100,
+      lon: Math.round(cLon * 100) / 100,
+      landlocked: LANDLOCKED_ISOS.has(iso2),
+      isIsland: ISLAND_ISOS.has(iso2),
       shapeQuiz: !SKIP_SHAPES_QUIZ.has(iso2),
       flagSvg,
       silhouettePath,

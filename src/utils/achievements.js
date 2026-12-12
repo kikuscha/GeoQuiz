@@ -56,13 +56,13 @@ export const ACHIEVEMENTS = [
   {
     id: 'all_modes',
     title: 'Globe Trotter',
-    desc: 'Play all 5 game modes at least once',
+    desc: 'Play all 6 core game modes at least once',
     tier: 'starter',
     icon: 'compass',
     evaluate: ({ playedModeFamilies }) => ({
-      current: Math.min(5, playedModeFamilies),
-      target: 5,
-      unlocked: playedModeFamilies >= 5,
+      current: Math.min(6, playedModeFamilies),
+      target: 6,
+      unlocked: playedModeFamilies >= 6,
     }),
   },
   {
@@ -99,6 +99,30 @@ export const ACHIEVEMENTS = [
       current: Math.min(80, bestBorderAcc),
       target: 80,
       unlocked: bestBorderAcc >= 80,
+    }),
+  },
+  {
+    id: 'blitz_hawk',
+    title: 'Neighbor Hawk',
+    desc: 'Finish a Border Blitz round with 90%+ accuracy',
+    tier: 'skill',
+    icon: 'award',
+    evaluate: ({ bestBlitzAcc }) => ({
+      current: Math.min(90, bestBlitzAcc),
+      target: 90,
+      unlocked: bestBlitzAcc >= 90,
+    }),
+  },
+  {
+    id: 'impostor_tier2',
+    title: 'Sharp Eye',
+    desc: 'Hit a 10-streak in Hardcore Geo Impostor (6 choices)',
+    tier: 'hardcore',
+    icon: 'skull',
+    evaluate: ({ maxImpostorHcStreak }) => ({
+      current: Math.min(10, maxImpostorHcStreak),
+      target: 10,
+      unlocked: maxImpostorHcStreak >= 10,
     }),
   },
   {
@@ -228,6 +252,8 @@ export function buildAchievementContext(save) {
   let fastestCapitalsMs = null;
   let bestShapesAcc = 0;
   let bestBorderAcc = 0;
+  let bestBlitzAcc = 0;
+  let maxImpostorHcStreak = 0;
 
   const families = new Set();
   const perfectConts = new Set();
@@ -246,8 +272,9 @@ export function buildAchievementContext(save) {
       if (mode.startsWith('flags')) families.add('flags');
       else if (mode.startsWith('shapes')) families.add('shapes');
       else if (mode.startsWith('capitals')) families.add('capitals');
-      else if (mode.startsWith('higherLower')) families.add('higherLower');
       else if (mode.startsWith('borderHop')) families.add('borderHop');
+      else if (mode.startsWith('borderBlitz')) families.add('borderBlitz');
+      else if (mode.startsWith('geoImpostor')) families.add('geoImpostor');
 
       if (!isHc && rec.bestAccuracy === 100) {
         hasPerfectStandard = true;
@@ -272,6 +299,12 @@ export function buildAchievementContext(save) {
       if (mode === 'borderHop') {
         bestBorderAcc = Math.max(bestBorderAcc, rec.bestAccuracy || 0);
       }
+      if (mode === 'borderBlitz') {
+        bestBlitzAcc = Math.max(bestBlitzAcc, rec.bestAccuracy || 0);
+      }
+      if (mode === 'geoImpostor_hardcore') {
+        maxImpostorHcStreak = Math.max(maxImpostorHcStreak, rec.bestStreak || 0);
+      }
     }
   }
 
@@ -294,6 +327,8 @@ export function buildAchievementContext(save) {
     fastestCapitalsMs,
     bestShapesAcc,
     bestBorderAcc,
+    bestBlitzAcc,
+    maxImpostorHcStreak,
     playedModeFamilies: families.size,
     perfectContinents: perfectConts.size,
     exploredCount,

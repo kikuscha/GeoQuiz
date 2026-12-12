@@ -1,11 +1,12 @@
 import {
-  ArrowUpDown,
   ChevronRight,
   Flag,
   Globe,
   Map as MapIcon,
   Moon,
+  Radar,
   Route,
+  Search,
   Settings,
   Skull,
   Sun,
@@ -57,8 +58,9 @@ export function HomeScreen({
   );
   const shapesRec = getModeRecord(save, hardcore ? 'shapes_hardcore' : 'shapes', continent);
   const capitalsRec = getModeRecord(save, hardcore ? 'capitals_hardcore' : 'capitals', continent);
-  const borderRec = getModeRecord(save, hardcore ? 'borderHop_hardcore' : 'borderHop', continent);
-  const higherRec = getModeRecord(save, hardcore ? 'higherLower_hardcore' : 'higherLower', continent);
+  const borderHopRec = getModeRecord(save, hardcore ? 'borderHop_hardcore' : 'borderHop', continent);
+  const borderBlitzRec = getModeRecord(save, hardcore ? 'borderBlitz_hardcore' : 'borderBlitz', continent);
+  const impostorRec = getModeRecord(save, hardcore ? 'geoImpostor_hardcore' : 'geoImpostor', continent);
 
   const handleContinent = (c) => {
     haptics.tap();
@@ -74,6 +76,7 @@ export function HomeScreen({
     'border-rose-300/90 dark:border-rose-500/35 bg-white dark:bg-[#16192B] shadow-sm dark:shadow-none';
   const standardCardBorder =
     'border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#141B2D] shadow-sm dark:shadow-none';
+  const cardCls = hardcore ? hardcoreCardBorder : standardCardBorder;
 
   return (
     <div className="h-full flex flex-col px-4 safe-top safe-bottom">
@@ -101,7 +104,7 @@ export function HomeScreen({
               onOpenRecords();
             }}
             aria-label="Open records and achievements"
-            className="bento-btn relative h-10 px-2.5 rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#141B2D] flex items-center justify-center gap-1.5 text-amber-600 dark:text-amber-400 shadow-sm dark:shadow-none"
+            className="bento-btn h-10 px-2.5 rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#141B2D] flex items-center justify-center gap-1.5 text-amber-600 dark:text-amber-400 shadow-sm dark:shadow-none"
           >
             <Trophy className="w-[18px] h-[18px]" />
             <span className="text-xs font-bold tabular-nums text-slate-700 dark:text-slate-200">
@@ -136,7 +139,7 @@ export function HomeScreen({
       </header>
 
       {/* Region Filter on Top + Standard/Hardcore & Flags Round Controls */}
-      <section className="pt-2 pb-2 shrink-0 space-y-2.5">
+      <section className="pt-1 pb-2 shrink-0 space-y-2">
         <div>
           <div className="flex items-center justify-between mb-1.5 px-0.5">
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -169,7 +172,7 @@ export function HomeScreen({
         </div>
 
         {/* Play Mode Toggle (Standard vs Hardcore) + Flags Length */}
-        <div className="rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#141B2D] p-2.5 shadow-sm dark:shadow-none space-y-2">
+        <div className="rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#141B2D] p-2 shadow-sm dark:shadow-none space-y-2">
           <div className="grid grid-cols-2 gap-1.5 bg-slate-100 dark:bg-[#0B0F1A] p-1 rounded-xl">
             <button
               type="button"
@@ -209,7 +212,7 @@ export function HomeScreen({
 
           {hardcore ? (
             <div className="flex items-center justify-between px-1 text-[11px] font-semibold text-rose-600 dark:text-rose-300">
-              <span>1 mistake ends run · All 5 modes · 6 choices at 20🔥</span>
+              <span>1 mistake ends run · All 6 modes · Escalating choices</span>
               <span className="tabular-nums font-bold shrink-0 ml-2">All {pool.length}</span>
             </div>
           ) : (
@@ -251,27 +254,25 @@ export function HomeScreen({
         </div>
       </section>
 
-      {/* Main Thumb-Reachable Play Area: Richer 2x2 Mode Grid + Border Hop + Weak Spots */}
+      {/* Main Thumb-Reachable Play Area: Symmetric 3x2 Mode Grid + Bottom Review Weak Spots */}
       <main className="flex-1 flex flex-col justify-end gap-2.5 pt-1 min-h-0">
         <div className="grid grid-cols-2 gap-2.5">
-          {/* Mode 1: Flags */}
+          {/* 1: Flags */}
           <button
             type="button"
             onClick={() => handleMode('flags')}
-            className={`bento-btn relative overflow-hidden text-left p-4 rounded-2xl border flex flex-col justify-between min-h-[118px] ${
-              hardcore ? hardcoreCardBorder : standardCardBorder
-            }`}
+            className={`bento-btn relative overflow-hidden text-left p-3.5 rounded-2xl border flex flex-col justify-between min-h-[100px] ${cardCls}`}
           >
-            <Flag className="w-16 h-16 absolute -right-3 -bottom-3 text-indigo-500 opacity-[0.07] pointer-events-none" />
-            <div className="flex items-start justify-between gap-2">
+            <Flag className="w-14 h-14 absolute -right-2.5 -bottom-2.5 text-indigo-500 opacity-[0.07] pointer-events-none" />
+            <div className="flex items-start justify-between gap-1.5">
               <div
-                className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+                className={`w-9 h-9 rounded-xl flex items-center justify-center ${
                   hardcore
                     ? 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400'
                     : 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400'
                 }`}
               >
-                <Flag className="w-5 h-5" />
+                <Flag className="w-[18px] h-[18px]" />
               </div>
               {hardcore ? (
                 flagsRec.bestStreak > 0 ? (
@@ -292,7 +293,7 @@ export function HomeScreen({
               )}
             </div>
             <div>
-              <div className="text-[17px] font-bold leading-tight text-slate-900 dark:text-white">
+              <div className="text-[16px] font-bold leading-tight text-slate-900 dark:text-white">
                 Flags
               </div>
               <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums truncate">
@@ -304,29 +305,27 @@ export function HomeScreen({
                     ? `🔥 ${flagsRec.bestStreak} · ${flagsRec.bestTimeMs ? formatTimeMs(flagsRec.bestTimeMs) : `${flagsRec.bestAccuracy}%`}`
                     : effectiveFlagsLength === 'all'
                       ? `All ${effectiveFlagsCount} flags`
-                      : `${effectiveFlagsCount} flags · speed quiz`}
+                      : `${effectiveFlagsCount} flags`}
               </div>
             </div>
           </button>
 
-          {/* Mode 2: Country Shapes */}
+          {/* 2: Country Shapes */}
           <button
             type="button"
             onClick={() => handleMode('shapes')}
-            className={`bento-btn relative overflow-hidden text-left p-4 rounded-2xl border flex flex-col justify-between min-h-[118px] ${
-              hardcore ? hardcoreCardBorder : standardCardBorder
-            }`}
+            className={`bento-btn relative overflow-hidden text-left p-3.5 rounded-2xl border flex flex-col justify-between min-h-[100px] ${cardCls}`}
           >
-            <MapIcon className="w-16 h-16 absolute -right-3 -bottom-3 text-emerald-500 opacity-[0.07] pointer-events-none" />
-            <div className="flex items-start justify-between gap-2">
+            <MapIcon className="w-14 h-14 absolute -right-2.5 -bottom-2.5 text-emerald-500 opacity-[0.07] pointer-events-none" />
+            <div className="flex items-start justify-between gap-1.5">
               <div
-                className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+                className={`w-9 h-9 rounded-xl flex items-center justify-center ${
                   hardcore
                     ? 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400'
                     : 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400'
                 }`}
               >
-                <MapIcon className="w-5 h-5" />
+                <MapIcon className="w-[18px] h-[18px]" />
               </div>
               {hardcore ? (
                 shapesRec.bestStreak > 0 ? (
@@ -347,7 +346,7 @@ export function HomeScreen({
               )}
             </div>
             <div>
-              <div className="text-[17px] font-bold leading-tight text-slate-900 dark:text-white">
+              <div className="text-[16px] font-bold leading-tight text-slate-900 dark:text-white">
                 Shapes
               </div>
               <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums truncate">
@@ -357,29 +356,27 @@ export function HomeScreen({
                     : `Hardcore · All ${shapesPool.length}`
                   : shapesRec.gamesPlayed > 0
                     ? `🔥 ${shapesRec.bestStreak} · ${shapesRec.bestTimeMs ? formatTimeMs(shapesRec.bestTimeMs) : `${shapesRec.bestAccuracy}%`}`
-                    : 'Country silhouettes'}
+                    : 'Silhouettes'}
               </div>
             </div>
           </button>
 
-          {/* Mode 3: Capitals Speed Match */}
+          {/* 3: Capitals Speed Match */}
           <button
             type="button"
             onClick={() => handleMode('capitals')}
-            className={`bento-btn relative overflow-hidden text-left p-4 rounded-2xl border flex flex-col justify-between min-h-[118px] ${
-              hardcore ? hardcoreCardBorder : standardCardBorder
-            }`}
+            className={`bento-btn relative overflow-hidden text-left p-3.5 rounded-2xl border flex flex-col justify-between min-h-[100px] ${cardCls}`}
           >
-            <Zap className="w-16 h-16 absolute -right-3 -bottom-3 text-violet-500 opacity-[0.07] pointer-events-none" />
-            <div className="flex items-start justify-between gap-2">
+            <Zap className="w-14 h-14 absolute -right-2.5 -bottom-2.5 text-violet-500 opacity-[0.07] pointer-events-none" />
+            <div className="flex items-start justify-between gap-1.5">
               <div
-                className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+                className={`w-9 h-9 rounded-xl flex items-center justify-center ${
                   hardcore
                     ? 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400'
                     : 'bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-400'
                 }`}
               >
-                <Zap className="w-5 h-5" />
+                <Zap className="w-[18px] h-[18px]" />
               </div>
               {hardcore ? (
                 capitalsRec.bestStreak > 0 ? (
@@ -400,7 +397,7 @@ export function HomeScreen({
               )}
             </div>
             <div>
-              <div className="text-[17px] font-bold leading-tight text-slate-900 dark:text-white">
+              <div className="text-[16px] font-bold leading-tight text-slate-900 dark:text-white">
                 Capitals
               </div>
               <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums truncate">
@@ -409,35 +406,33 @@ export function HomeScreen({
                     ? `Best 🔥 ${capitalsRec.bestStreak} · All ${pool.length}`
                     : `Hardcore · All ${pool.length}`
                   : capitalsRec.gamesPlayed > 0
-                    ? `🔥 ${capitalsRec.bestStreak} · ${capitalsRec.highScore.toLocaleString()} pts`
-                    : '5-pair speed match'}
+                    ? `🔥 ${capitalsRec.bestStreak} · ${capitalsRec.highScore.toLocaleString()}`
+                    : '5-pair match'}
               </div>
             </div>
           </button>
 
-          {/* Mode 4: Higher or Lower */}
+          {/* 4: Border Hop */}
           <button
             type="button"
-            onClick={() => handleMode('higherLower')}
-            className={`bento-btn relative overflow-hidden text-left p-4 rounded-2xl border flex flex-col justify-between min-h-[118px] ${
-              hardcore ? hardcoreCardBorder : standardCardBorder
-            }`}
+            onClick={() => handleMode('borderHop')}
+            className={`bento-btn relative overflow-hidden text-left p-3.5 rounded-2xl border flex flex-col justify-between min-h-[100px] ${cardCls}`}
           >
-            <ArrowUpDown className="w-16 h-16 absolute -right-3 -bottom-3 text-sky-500 opacity-[0.07] pointer-events-none" />
-            <div className="flex items-start justify-between gap-2">
+            <Route className="w-14 h-14 absolute -right-2.5 -bottom-2.5 text-cyan-500 opacity-[0.07] pointer-events-none" />
+            <div className="flex items-start justify-between gap-1.5">
               <div
-                className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+                className={`w-9 h-9 rounded-xl flex items-center justify-center ${
                   hardcore
                     ? 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400'
-                    : 'bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400'
+                    : 'bg-cyan-50 text-cyan-600 dark:bg-cyan-500/15 dark:text-cyan-400'
                 }`}
               >
-                <ArrowUpDown className="w-5 h-5" />
+                <Route className="w-[18px] h-[18px]" />
               </div>
               {hardcore ? (
-                higherRec.bestStreak > 0 ? (
+                borderHopRec.bestStreak > 0 ? (
                   <span className="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-300 text-[11px] font-bold tabular-nums">
-                    {higherRec.bestStreak}🔥
+                    {borderHopRec.bestStreak}🔥
                   </span>
                 ) : (
                   <span className="px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-300 text-[10px] font-extrabold uppercase">
@@ -445,91 +440,135 @@ export function HomeScreen({
                   </span>
                 )
               ) : (
-                higherRec.bestStreak > 0 && (
+                borderHopRec.highScore > 0 && (
                   <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 dark:bg-white/[0.06] dark:text-slate-300 text-[11px] font-semibold tabular-nums">
-                    {higherRec.bestStreak}🔥
+                    {borderHopRec.highScore.toLocaleString()}
                   </span>
                 )
               )}
             </div>
             <div>
-              <div className="text-[17px] font-bold leading-tight text-slate-900 dark:text-white">
-                High / Low
+              <div className="text-[16px] font-bold leading-tight text-slate-900 dark:text-white flex items-center gap-1">
+                <span>Border Hop</span>
               </div>
               <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums truncate">
                 {hardcore
-                  ? higherRec.bestStreak > 0
-                    ? `Endless · Best 🔥 ${higherRec.bestStreak}`
-                    : 'Hardcore · Endless survival'
-                  : higherRec.gamesPlayed > 0
-                    ? `Best ${higherRec.highScore.toLocaleString()} · ${higherRec.bestAccuracy}%`
-                    : 'Pop & land area'}
+                  ? borderHopRec.bestStreak > 0
+                    ? `Endless · 🔥 ${borderHopRec.bestStreak}`
+                    : 'Endless chains'
+                  : borderHopRec.gamesPlayed > 0
+                    ? `🔥 ${borderHopRec.bestStreak} · ${borderHopRec.bestAccuracy}%`
+                    : continent === 'Oceania'
+                      ? 'Global routes'
+                      : '4+ hop routes'}
+              </div>
+            </div>
+          </button>
+
+          {/* 5: Border Blitz */}
+          <button
+            type="button"
+            onClick={() => handleMode('borderBlitz')}
+            className={`bento-btn relative overflow-hidden text-left p-3.5 rounded-2xl border flex flex-col justify-between min-h-[100px] ${cardCls}`}
+          >
+            <Radar className="w-14 h-14 absolute -right-2.5 -bottom-2.5 text-teal-500 opacity-[0.07] pointer-events-none" />
+            <div className="flex items-start justify-between gap-1.5">
+              <div
+                className={`w-9 h-9 rounded-xl flex items-center justify-center ${
+                  hardcore
+                    ? 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400'
+                    : 'bg-teal-50 text-teal-600 dark:bg-teal-500/15 dark:text-teal-400'
+                }`}
+              >
+                <Radar className="w-[18px] h-[18px]" />
+              </div>
+              {hardcore ? (
+                borderBlitzRec.bestStreak > 0 ? (
+                  <span className="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-300 text-[11px] font-bold tabular-nums">
+                    {borderBlitzRec.bestStreak}🔥
+                  </span>
+                ) : (
+                  <span className="px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-300 text-[10px] font-extrabold uppercase">
+                    1 Life
+                  </span>
+                )
+              ) : (
+                borderBlitzRec.highScore > 0 && (
+                  <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 dark:bg-white/[0.06] dark:text-slate-300 text-[11px] font-semibold tabular-nums">
+                    {borderBlitzRec.highScore.toLocaleString()}
+                  </span>
+                )
+              )}
+            </div>
+            <div>
+              <div className="text-[16px] font-bold leading-tight text-slate-900 dark:text-white">
+                Border Blitz
+              </div>
+              <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums truncate">
+                {hardcore
+                  ? borderBlitzRec.bestStreak > 0
+                    ? `Endless · 🔥 ${borderBlitzRec.bestStreak}`
+                    : 'Spot neighbors'
+                  : borderBlitzRec.gamesPlayed > 0
+                    ? `🔥 ${borderBlitzRec.bestStreak} · ${borderBlitzRec.bestAccuracy}%`
+                    : continent === 'Oceania'
+                      ? 'Global neighbors'
+                      : 'Spot neighbors'}
+              </div>
+            </div>
+          </button>
+
+          {/* 6: Geo Impostor */}
+          <button
+            type="button"
+            onClick={() => handleMode('geoImpostor')}
+            className={`bento-btn relative overflow-hidden text-left p-3.5 rounded-2xl border flex flex-col justify-between min-h-[100px] ${cardCls}`}
+          >
+            <Search className="w-14 h-14 absolute -right-2.5 -bottom-2.5 text-amber-500 opacity-[0.07] pointer-events-none" />
+            <div className="flex items-start justify-between gap-1.5">
+              <div
+                className={`w-9 h-9 rounded-xl flex items-center justify-center ${
+                  hardcore
+                    ? 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400'
+                    : 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400'
+                }`}
+              >
+                <Search className="w-[18px] h-[18px]" />
+              </div>
+              {hardcore ? (
+                impostorRec.bestStreak > 0 ? (
+                  <span className="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-300 text-[11px] font-bold tabular-nums">
+                    {impostorRec.bestStreak}🔥
+                  </span>
+                ) : (
+                  <span className="px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-300 text-[10px] font-extrabold uppercase">
+                    1 Life
+                  </span>
+                )
+              ) : (
+                impostorRec.highScore > 0 && (
+                  <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 dark:bg-white/[0.06] dark:text-slate-300 text-[11px] font-semibold tabular-nums">
+                    {impostorRec.highScore.toLocaleString()}
+                  </span>
+                )
+              )}
+            </div>
+            <div>
+              <div className="text-[16px] font-bold leading-tight text-slate-900 dark:text-white">
+                Geo Impostor
+              </div>
+              <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums truncate">
+                {hardcore
+                  ? impostorRec.bestStreak > 0
+                    ? `6-choice @10 · 🔥 ${impostorRec.bestStreak}`
+                    : '6 choices at 10🔥'
+                  : impostorRec.gamesPlayed > 0
+                    ? `🔥 ${impostorRec.bestStreak} · ${impostorRec.bestAccuracy}%`
+                    : 'Odd one out'}
               </div>
             </div>
           </button>
         </div>
-
-        {/* Mode 5: Full-Width Border Hop Bento Card */}
-        <button
-          type="button"
-          onClick={() => handleMode('borderHop')}
-          className={`bento-btn relative overflow-hidden w-full px-4 py-3.5 rounded-2xl border flex items-center justify-between gap-3 ${
-            hardcore ? hardcoreCardBorder : standardCardBorder
-          }`}
-        >
-          <Route className="w-16 h-16 absolute right-6 -bottom-3 text-cyan-500 opacity-[0.07] pointer-events-none" />
-          <div className="flex items-center gap-3 min-w-0">
-            <div
-              className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                hardcore
-                  ? 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400'
-                  : 'bg-cyan-50 text-cyan-600 dark:bg-cyan-500/15 dark:text-cyan-400'
-              }`}
-            >
-              <Route className="w-5 h-5" />
-            </div>
-            <div className="text-left min-w-0">
-              <div className="text-[15px] font-bold text-slate-900 dark:text-white leading-tight flex items-center gap-1.5">
-                <span>Border Hop</span>
-                {continent === 'Oceania' && (
-                  <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/[0.07] text-[10px] font-semibold text-slate-500 dark:text-slate-400">
-                    Global
-                  </span>
-                )}
-              </div>
-              <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate tabular-nums">
-                {hardcore
-                  ? borderRec.bestStreak > 0
-                    ? `Endless · Best 🔥 ${borderRec.bestStreak} · ${borderRec.highScore.toLocaleString()} pts`
-                    : 'Hardcore · Endless border chains'
-                  : borderRec.gamesPlayed > 0
-                    ? `Best ${borderRec.highScore.toLocaleString()} · 🔥 ${borderRec.bestStreak}`
-                    : 'Travel country-to-country by land borders'}
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            {hardcore ? (
-              borderRec.bestStreak > 0 ? (
-                <span className="px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-300 text-xs font-bold tabular-nums">
-                  {borderRec.bestStreak}🔥
-                </span>
-              ) : (
-                <span className="px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-300 text-[10px] font-extrabold uppercase">
-                  1 Life
-                </span>
-              )
-            ) : (
-              borderRec.highScore > 0 && (
-                <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 dark:bg-white/[0.06] dark:text-slate-300 text-xs font-semibold tabular-nums">
-                  {borderRec.highScore.toLocaleString()}
-                </span>
-              )
-            )}
-            <ChevronRight className="w-5 h-5 text-slate-400 dark:text-slate-500" />
-          </div>
-        </button>
 
         {/* Full-Width Review Weak Spots Card on Bottom */}
         <button
