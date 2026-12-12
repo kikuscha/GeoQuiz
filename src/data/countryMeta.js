@@ -78,6 +78,10 @@ export function filterByContinent(countries, continent) {
   return countries.filter((c) => c.continent === continent);
 }
 
+export function filterForShapes(countries, continent) {
+  return filterByContinent(countries, continent).filter((c) => c.shapeQuiz !== false);
+}
+
 /**
  * Uniform random integer in [0, maxExclusive - 1] using Web Crypto when available.
  */

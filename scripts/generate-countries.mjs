@@ -19,6 +19,7 @@ const ROOT = path.resolve(__dirname, '..');
 const RAW_COUNTRIES = [
   // EUROPE
   ['008', 'AL', 'Albania', 'Tirana', 'Europe', 2761785, 28748],
+  ['020', 'AD', 'Andorra', 'Andorra la Vella', 'Europe', 81588, 468],
   ['040', 'AT', 'Austria', 'Vienna', 'Europe', 9132383, 83879],
   ['112', 'BY', 'Belarus', 'Minsk', 'Europe', 9155978, 207600],
   ['056', 'BE', 'Belgium', 'Brussels', 'Europe', 11787423, 30528],
@@ -38,9 +39,12 @@ const RAW_COUNTRIES = [
   ['372', 'IE', 'Ireland', 'Dublin', 'Europe', 5307600, 70273],
   ['380', 'IT', 'Italy', 'Rome', 'Europe', 58989749, 301340],
   ['428', 'LV', 'Latvia', 'Riga', 'Europe', 1871882, 64589],
+  ['438', 'LI', 'Liechtenstein', 'Vaduz', 'Europe', 39870, 160],
   ['440', 'LT', 'Lithuania', 'Vilnius', 'Europe', 2885891, 65300],
   ['442', 'LU', 'Luxembourg', 'Luxembourg City', 'Europe', 672050, 2586],
+  ['470', 'MT', 'Malta', 'Valletta', 'Europe', 539607, 316],
   ['498', 'MD', 'Moldova', 'Chisinau', 'Europe', 2423300, 33846],
+  ['492', 'MC', 'Monaco', 'Monaco', 'Europe', 38631, 2],
   ['499', 'ME', 'Montenegro', 'Podgorica', 'Europe', 616695, 13812],
   ['528', 'NL', 'Netherlands', 'Amsterdam', 'Europe', 17942942, 41850],
   ['807', 'MK', 'North Macedonia', 'Skopje', 'Europe', 1826247, 25713],
@@ -49,6 +53,7 @@ const RAW_COUNTRIES = [
   ['620', 'PT', 'Portugal', 'Lisbon', 'Europe', 10639726, 92212],
   ['642', 'RO', 'Romania', 'Bucharest', 'Europe', 19064409, 238397],
   ['643', 'RU', 'Russia', 'Moscow', 'Europe', 146150789, 17098246],
+  ['674', 'SM', 'San Marino', 'San Marino', 'Europe', 33581, 61],
   ['688', 'RS', 'Serbia', 'Belgrade', 'Europe', 6605168, 77474],
   ['703', 'SK', 'Slovakia', 'Bratislava', 'Europe', 5424687, 49035],
   ['705', 'SI', 'Slovenia', 'Ljubljana', 'Europe', 2123949, 20273],
@@ -57,11 +62,13 @@ const RAW_COUNTRIES = [
   ['756', 'CH', 'Switzerland', 'Bern', 'Europe', 8962300, 41285],
   ['804', 'UA', 'Ukraine', 'Kyiv', 'Europe', 37732836, 603550],
   ['826', 'GB', 'United Kingdom', 'London', 'Europe', 68265209, 242495],
+  ['336', 'VA', 'Vatican City', 'Vatican City', 'Europe', 764, 1],
 
   // ASIA
   ['004', 'AF', 'Afghanistan', 'Kabul', 'Asia', 42239854, 652230],
   ['051', 'AM', 'Armenia', 'Yerevan', 'Asia', 2991200, 29743],
   ['031', 'AZ', 'Azerbaijan', 'Baku', 'Asia', 10180770, 86600],
+  ['048', 'BH', 'Bahrain', 'Manama', 'Asia', 1607049, 786],
   ['050', 'BD', 'Bangladesh', 'Dhaka', 'Asia', 173562364, 148460],
   ['064', 'BT', 'Bhutan', 'Thimphu', 'Asia', 787424, 38394],
   ['096', 'BN', 'Brunei', 'Bandar Seri Begawan', 'Asia', 458949, 5765],
@@ -81,6 +88,7 @@ const RAW_COUNTRIES = [
   ['418', 'LA', 'Laos', 'Vientiane', 'Asia', 7769819, 236800],
   ['422', 'LB', 'Lebanon', 'Beirut', 'Asia', 5805962, 10452],
   ['458', 'MY', 'Malaysia', 'Kuala Lumpur', 'Asia', 35557673, 330803],
+  ['462', 'MV', 'Maldives', 'Male', 'Asia', 527799, 298],
   ['496', 'MN', 'Mongolia', 'Ulaanbaatar', 'Asia', 3475540, 1564116],
   ['104', 'MM', 'Myanmar', 'Naypyidaw', 'Asia', 54500091, 676578],
   ['524', 'NP', 'Nepal', 'Kathmandu', 'Asia', 29651054, 147516],
@@ -90,6 +98,7 @@ const RAW_COUNTRIES = [
   ['608', 'PH', 'Philippines', 'Manila', 'Asia', 115843670, 300000],
   ['634', 'QA', 'Qatar', 'Doha', 'Asia', 3048423, 11586],
   ['682', 'SA', 'Saudi Arabia', 'Riyadh', 'Asia', 33962757, 2149690],
+  ['702', 'SG', 'Singapore', 'Singapore', 'Asia', 6036860, 734],
   ['410', 'KR', 'South Korea', 'Seoul', 'Asia', 51717590, 100210],
   ['144', 'LK', 'Sri Lanka', 'Sri Jayawardenepura Kotte', 'Asia', 22037000, 65610],
   ['760', 'SY', 'Syria', 'Damascus', 'Asia', 24672760, 185180],
@@ -111,9 +120,11 @@ const RAW_COUNTRIES = [
   ['072', 'BW', 'Botswana', 'Gaborone', 'Africa', 2521139, 581730],
   ['854', 'BF', 'Burkina Faso', 'Ouagadougou', 'Africa', 23548781, 274222],
   ['108', 'BI', 'Burundi', 'Gitega', 'Africa', 14047786, 27834],
+  ['132', 'CV', 'Cabo Verde', 'Praia', 'Africa', 524877, 4033],
   ['120', 'CM', 'Cameroon', 'Yaounde', 'Africa', 29123744, 475442],
   ['140', 'CF', 'Central African Republic', 'Bangui', 'Africa', 5330690, 622984],
   ['148', 'TD', 'Chad', 'N\'Djamena', 'Africa', 20299123, 1284000],
+  ['174', 'KM', 'Comoros', 'Moroni', 'Africa', 866628, 1861],
   ['178', 'CG', 'Republic of the Congo', 'Brazzaville', 'Africa', 6332961, 342000],
   ['180', 'CD', 'DR Congo', 'Kinshasa', 'Africa', 109276265, 2344858],
   ['384', 'CI', 'Ivory Coast', 'Yamoussoukro', 'Africa', 31934230, 322463],
@@ -136,13 +147,16 @@ const RAW_COUNTRIES = [
   ['454', 'MW', 'Malawi', 'Lilongwe', 'Africa', 21655286, 118484],
   ['466', 'ML', 'Mali', 'Bamako', 'Africa', 24478595, 1240192],
   ['478', 'MR', 'Mauritania', 'Nouakchott', 'Africa', 5169395, 1030700],
+  ['480', 'MU', 'Mauritius', 'Port Louis', 'Africa', 1271169, 2040],
   ['504', 'MA', 'Morocco', 'Rabat', 'Africa', 38081173, 446550],
   ['508', 'MZ', 'Mozambique', 'Maputo', 'Africa', 34631766, 801590],
   ['516', 'NA', 'Namibia', 'Windhoek', 'Africa', 3030131, 825615],
   ['562', 'NE', 'Niger', 'Niamey', 'Africa', 27032412, 1267000],
   ['566', 'NG', 'Nigeria', 'Abuja', 'Africa', 232679478, 923768],
   ['646', 'RW', 'Rwanda', 'Kigali', 'Africa', 14256567, 26338],
+  ['678', 'ST', 'Sao Tome & Principe', 'Sao Tome', 'Africa', 235536, 964],
   ['686', 'SN', 'Senegal', 'Dakar', 'Africa', 18501984, 196722],
+  ['690', 'SC', 'Seychelles', 'Victoria', 'Africa', 130418, 459],
   ['694', 'SL', 'Sierra Leone', 'Freetown', 'Africa', 8642022, 71740],
   ['706', 'SO', 'Somalia', 'Mogadishu', 'Africa', 19009151, 637657],
   ['710', 'ZA', 'South Africa', 'Pretoria', 'Africa', 64007187, 1221037],
@@ -156,8 +170,10 @@ const RAW_COUNTRIES = [
   ['716', 'ZW', 'Zimbabwe', 'Harare', 'Africa', 16634373, 390757],
 
   // AMERICAS
+  ['028', 'AG', 'Antigua & Barbuda', 'Saint John\'s', 'Americas', 93772, 442],
   ['032', 'AR', 'Argentina', 'Buenos Aires', 'Americas', 45696159, 2780400],
   ['044', 'BS', 'Bahamas', 'Nassau', 'Americas', 401283, 13943],
+  ['052', 'BB', 'Barbados', 'Bridgetown', 'Americas', 282467, 430],
   ['084', 'BZ', 'Belize', 'Belmopan', 'Americas', 417072, 22966],
   ['068', 'BO', 'Bolivia', 'Sucre', 'Americas', 12413315, 1098581],
   ['076', 'BR', 'Brazil', 'Brasilia', 'Americas', 211998573, 8515767],
@@ -166,9 +182,11 @@ const RAW_COUNTRIES = [
   ['170', 'CO', 'Colombia', 'Bogota', 'Americas', 52886363, 1141748],
   ['188', 'CR', 'Costa Rica', 'San Jose', 'Americas', 5129910, 51100],
   ['192', 'CU', 'Cuba', 'Havana', 'Americas', 10979783, 109884],
+  ['212', 'DM', 'Dominica', 'Roseau', 'Americas', 66205, 751],
   ['214', 'DO', 'Dominican Republic', 'Santo Domingo', 'Americas', 11427557, 48671],
   ['218', 'EC', 'Ecuador', 'Quito', 'Americas', 18135478, 276841],
   ['222', 'SV', 'El Salvador', 'San Salvador', 'Americas', 6338193, 21041],
+  ['308', 'GD', 'Grenada', 'Saint George\'s', 'Americas', 117207, 344],
   ['320', 'GT', 'Guatemala', 'Guatemala City', 'Americas', 18406359, 108889],
   ['328', 'GY', 'Guyana', 'Georgetown', 'Americas', 831087, 214969],
   ['332', 'HT', 'Haiti', 'Port-au-Prince', 'Americas', 11772557, 27750],
@@ -179,6 +197,9 @@ const RAW_COUNTRIES = [
   ['591', 'PA', 'Panama', 'Panama City', 'Americas', 4515577, 75417],
   ['600', 'PY', 'Paraguay', 'Asuncion', 'Americas', 6929153, 406752],
   ['604', 'PE', 'Peru', 'Lima', 'Americas', 34217848, 1285216],
+  ['659', 'KN', 'Saint Kitts & Nevis', 'Basseterre', 'Americas', 46843, 261],
+  ['662', 'LC', 'Saint Lucia', 'Castries', 'Americas', 179744, 616],
+  ['670', 'VC', 'Saint Vincent & the Grenadines', 'Kingstown', 'Americas', 100616, 389],
   ['740', 'SR', 'Suriname', 'Paramaribo', 'Americas', 634431, 163820],
   ['780', 'TT', 'Trinidad & Tobago', 'Port of Spain', 'Americas', 1507782, 5130],
   ['840', 'US', 'United States', 'Washington, D.C.', 'Americas', 345426571, 9833517],
@@ -188,32 +209,49 @@ const RAW_COUNTRIES = [
   // OCEANIA
   ['036', 'AU', 'Australia', 'Canberra', 'Oceania', 27196812, 7692024],
   ['242', 'FJ', 'Fiji', 'Suva', 'Oceania', 928784, 18274],
+  ['296', 'KI', 'Kiribati', 'Tarawa', 'Oceania', 134518, 811],
+  ['584', 'MH', 'Marshall Islands', 'Majuro', 'Oceania', 37548, 181],
+  ['583', 'FM', 'Micronesia', 'Palikir', 'Oceania', 113160, 702],
+  ['520', 'NR', 'Nauru', 'Yaren', 'Oceania', 11947, 21],
   ['554', 'NZ', 'New Zealand', 'Wellington', 'Oceania', 5338500, 268021],
+  ['585', 'PW', 'Palau', 'Ngerulmud', 'Oceania', 17695, 459],
   ['598', 'PG', 'Papua New Guinea', 'Port Moresby', 'Oceania', 10576502, 462840],
+  ['882', 'WS', 'Samoa', 'Apia', 'Oceania', 218019, 2842],
   ['090', 'SB', 'Solomon Islands', 'Honiara', 'Oceania', 819198, 28896],
+  ['776', 'TO', 'Tonga', 'Nuku\'alofa', 'Oceania', 104175, 747],
+  ['798', 'TV', 'Tuvalu', 'Funafuti', 'Oceania', 9646, 26],
   ['548', 'VU', 'Vanuatu', 'Port Vila', 'Oceania', 327777, 12189],
 ];
+
+// Tiny scattered atolls, micro-islands, and city-states omitted from Country Shapes quiz
+// (still included in Flags, Capitals Speed Match, Higher or Lower, and Weak Spots flags)
+const SKIP_SHAPES_QUIZ = new Set([
+  'AD', 'AG', 'BB', 'CV', 'DM', 'FM', 'GD', 'KI', 'KM', 'KN', 'LC', 'LI',
+  'MC', 'MH', 'MT', 'MV', 'NR', 'PW', 'SC', 'SM', 'ST', 'TO', 'TV', 'VA', 'VC',
+]);
 
 // Filter distant overseas territories so silhouettes show the recognizable homeland
 function getMainGeometry(feature, iso2) {
   const geom = feature.geometry;
   if (!geom || geom.type !== 'MultiPolygon') return feature;
 
-  const polygons = geom.coordinates.map((coords) => {
-    const poly = { type: 'Polygon', coordinates: coords };
-    return {
-      coords,
-      area: geoArea(poly),
-      centroid: geoCentroid(poly),
-    };
-  });
+  const polygons = geom.coordinates
+    .map((coords) => {
+      const poly = { type: 'Polygon', coordinates: coords };
+      return {
+        coords,
+        area: geoArea(poly),
+        centroid: geoCentroid(poly),
+      };
+    })
+    // Guard against occasional inverted tiny polygons in 10m TopoJSON (e.g. Maldives)
+    .filter((p) => Number.isFinite(p.area) && p.area > 0 && p.area < Math.PI);
+
+  if (polygons.length === 0) return feature;
 
   polygons.sort((a, b) => b.area - a.area);
   const main = polygons[0];
 
-  // Max angular radius in radians from the largest landmass centroid
-  // Keep Alaska for US, far archipelago islands for ID/PH/JP/NZ/FJ/SB/VU/BS,
-  // while trimming overseas territories (French Guiana for FR, Caribbean for NL, etc.)
   const degLimit =
     iso2 === 'US' ? 42 :
     iso2 === 'RU' ? 85 :
@@ -222,6 +260,7 @@ function getMainGeometry(feature, iso2) {
     iso2 === 'CL' ? 30 :
     iso2 === 'AU' ? 25 :
     iso2 === 'MY' ? 20 :
+    iso2 === 'KI' || iso2 === 'FM' ? 22 :
     iso2 === 'NZ' || iso2 === 'JP' || iso2 === 'PH' || iso2 === 'GB' || iso2 === 'DK' ? 18 :
     15;
 
@@ -563,6 +602,7 @@ function main() {
       continent,
       population,
       area_km2,
+      shapeQuiz: !SKIP_SHAPES_QUIZ.has(iso2),
       flagSvg,
       silhouettePath,
     });
@@ -585,14 +625,15 @@ function main() {
     isoToContinent.set(iso2, continent);
   }
 
-  // Filter geometries to largest feature per numeric ID (matching indexByLargestArea)
+  // Filter geometries to largest feature per numeric ID (excluding tiny microstates invisible on regional maps)
+  const EXCLUDE_BORDER_HOP = new Set(['AD', 'LI', 'MC', 'SM', 'VA']);
   const rawGeoms50 = world50.objects.countries.geometries;
   const bestGeomIdxById = new Map();
   for (let i = 0; i < rawGeoms50.length; i++) {
     const geom = rawGeoms50[i];
     if (geom.id == null) continue;
     const id = String(geom.id).padStart(3, '0');
-    if (!idToIso.has(id)) continue;
+    if (!idToIso.has(id) || EXCLUDE_BORDER_HOP.has(idToIso.get(id))) continue;
     const feat = geo50.features[i];
     const area = geoArea(feat);
     const prev = bestGeomIdxById.get(id);

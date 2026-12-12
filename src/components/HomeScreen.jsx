@@ -17,6 +17,7 @@ import {
   CONTINENTS,
   FLAG_ROUND_OPTIONS,
   filterByContinent,
+  filterForShapes,
   formatTimeMs,
   getFlagsRecordKey,
   resolveEffectiveFlagsLength,
@@ -41,6 +42,7 @@ export function HomeScreen({
 }) {
   const isDark = save.settings.theme === 'dark';
   const pool = filterByContinent(countries, continent);
+  const shapesPool = filterForShapes(countries, continent);
   const weakList = getWeakCountries(countries, save.mastery, continent);
   const unlockedBadges = evaluateAchievements(save).filter((a) => a.unlocked).length;
 
@@ -329,7 +331,7 @@ export function HomeScreen({
               {hardcore ? (
                 shapesRec.bestStreak > 0 ? (
                   <span className="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-300 text-[11px] font-bold tabular-nums">
-                    {shapesRec.bestStreak}/{pool.length}
+                    {shapesRec.bestStreak}/{shapesPool.length}
                   </span>
                 ) : (
                   <span className="px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-300 text-[10px] font-extrabold uppercase">
@@ -351,8 +353,8 @@ export function HomeScreen({
               <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums truncate">
                 {hardcore
                   ? shapesRec.bestStreak > 0
-                    ? `Best 🔥 ${shapesRec.bestStreak} · All ${pool.length}`
-                    : `Hardcore · All ${pool.length}`
+                    ? `Best 🔥 ${shapesRec.bestStreak} · All ${shapesPool.length}`
+                    : `Hardcore · All ${shapesPool.length}`
                   : shapesRec.gamesPlayed > 0
                     ? `🔥 ${shapesRec.bestStreak} · ${shapesRec.bestTimeMs ? formatTimeMs(shapesRec.bestTimeMs) : `${shapesRec.bestAccuracy}%`}`
                     : 'Country silhouettes'}

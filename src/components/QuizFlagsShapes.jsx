@@ -3,6 +3,7 @@ import { Check, Clock, Flame, Skull, X } from 'lucide-react';
 import {
   FLAG_ROUND_OPTIONS,
   filterByContinent,
+  filterForShapes,
   formatTimeMs,
   getFlagsRecordKey,
   pickDistractors,
@@ -23,7 +24,10 @@ function resolveTargetCount(mode, flagsLength, poolSize, hardcore) {
 }
 
 function buildQuestions(mode, countries, continent, mastery, flagsLength, hardcore) {
-  const pool = filterByContinent(countries, continent);
+  const pool =
+    mode === 'shapes'
+      ? filterForShapes(countries, continent)
+      : filterByContinent(countries, continent);
   const count = resolveTargetCount(mode, flagsLength, pool.length, hardcore);
 
   let targets = [];
@@ -59,9 +63,10 @@ function buildQuestions(mode, countries, continent, mastery, flagsLength, hardco
   let recentDistractorIsos = new Set();
 
   return targets.map((t, idx) => {
+    const canShowShape = t.country.shapeQuiz !== false;
     const kind =
       mode === 'weakSpots'
-        ? idx % 2 === 0
+        ? idx % 2 === 0 || !canShowShape
           ? 'flags'
           : 'shapes'
         : mode;
@@ -99,7 +104,10 @@ export function QuizFlagsShapes({
   onExit,
   onComplete,
 }) {
-  const poolSize = filterByContinent(countries, continent).length;
+  const poolSize =
+    mode === 'shapes'
+      ? filterForShapes(countries, continent).length
+      : filterByContinent(countries, continent).length;
   const isHardcore = hardcore && (mode === 'flags' || mode === 'shapes');
   const effectiveFlagsLength = resolveEffectiveFlagsLength(flagsLength, poolSize);
 
